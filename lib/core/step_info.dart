@@ -18,7 +18,8 @@ enum BusNode {
   stackPointer('SP'),
   portRegister('PORT'),
   device('I/O'),
-  timer('TIMER');
+  timer('TIMER'),
+  flags('FLAGS');
 
   final String _label;
   const BusNode(this._label);
@@ -28,6 +29,7 @@ enum BusNode {
     device => tApp.ioNode,
     alu => tApp.groupAlu,
     timer => tBoard.timer,
+    flags => tBoard.flags,
     _ => _label,
   };
 }
@@ -136,6 +138,14 @@ class StepInfo {
     } else if (on(ControlWord.to)) {
       source = BusNode.timer;
       sourceLabel = tBoard.timer;
+    } else if (on(ControlWord.fo)) {
+      source = BusNode.flags;
+      sourceLabel = tBoard.flags;
+    } else if (on(ControlWord.vo)) {
+      source = BusNode.flags;
+      sourceLabel = t.vectorLabel(
+        t.interruptSource(cpu.executedInterrupt ?? InterruptSource.timer),
+      );
     }
 
     final destinations = <BusNode>[];
@@ -157,6 +167,7 @@ class StepInfo {
     reads(ControlWord.pi, BusNode.portRegister, 'PORT');
     reads(ControlWord.di, BusNode.device, portLabel(cpu, cpu.portRegister));
     reads(ControlWord.ti, BusNode.timer, tBoard.timer);
+    reads(ControlWord.fb, BusNode.flags, tBoard.flags);
 
     final transfer = sourceLabel == null
         ? ''
@@ -169,6 +180,14 @@ class StepInfo {
       if (on(ControlWord.spDec)) 'SP − 1 → ${_hex8(cpu.stackPointer)}',
       if (on(ControlWord.fi))
         t.flags(cpu.carryFlag ? 1 : 0, cpu.zeroFlag ? 1 : 0),
+      if (on(ControlWord.fb))
+        t.flagsRestored(
+          cpu.carryFlag ? 1 : 0,
+          cpu.zeroFlag ? 1 : 0,
+          cpu.interruptFlag ? 1 : 0,
+        ),
+      if (on(ControlWord.ie)) t.interruptsAllowed,
+      if (on(ControlWord.id)) t.interruptsBlocked,
       if (on(ControlWord.hlt)) t.clockStopped,
       if (cpu.timerCounted && cpu.timer == 0) t.timerReachedZero,
       if (word == 0) t.nothingThisCycle,
@@ -205,6 +224,10 @@ class StepInfo {
   }
 
   static String _purpose(Cpu cpu, int step) {
+    final interrupt = cpu.executedInterrupt;
+    if (interrupt != null) {
+      return tApp.interruptPurpose(tApp.interruptSource(interrupt));
+    }
     if (step == 0) return tApp.fetchAddress;
     if (step == 1) return tApp.fetchLoad;
     final opcode = cpu.currentOpcode;

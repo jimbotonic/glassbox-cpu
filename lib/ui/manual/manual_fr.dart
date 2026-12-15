@@ -77,13 +77,14 @@ const List<ManualChapter> manualFr = [
           'Registres',
           'De chaque côté du bus : à gauche, compteur de programme, '
               'adresse mémoire, RAM, instruction et, en mode Étendu, '
-              'pointeur de pile ; à droite, A, B, l’UAL avec ses '
+              'pointeur de pile et minuterie ; à droite, A, B, l’UAL avec ses '
               'indicateurs, le port E/S (Étendu) et le registre de sortie.',
         ],
         [
           'Afficheur',
-          'Sous la colonne de gauche : ce que le programme affiche avec '
-              '`OUT`. Le fil rouge vient du registre de sortie.',
+          'Ce que le programme affiche avec `OUT`. En Classique, sous la '
+              'colonne de gauche, avec un fil rouge depuis le registre de '
+              'sortie ; en Étendu, en tête des périphériques E/S.',
         ],
         [
           'Périphériques E/S',
@@ -153,6 +154,11 @@ const List<ManualChapter> manualFr = [
           'Comptés depuis le dernier Reset. La durée est celle de l’horloge : '
               'chaque cycle compte une période à la vitesse où il a tourné. '
               'Le pas en arrière les défait aussi.',
+        ],
+        [
+          'Interruptions Non / Oui',
+          'Étendu seulement : ajoute le matériel des interruptions '
+              '(chapitre 8). Changer redémarre le programme.',
         ],
       ],
     ),
@@ -310,6 +316,8 @@ const List<ManualChapter> manualFr = [
           'Charger depuis l’adresse contenue dans B : tableaux, chaînes.',
         ],
         ['`OUT port`  `IN port`', 'Périphériques (chapitre 7).'],
+        ['`STT`  `LDT`', 'La minuterie (chapitre 8).'],
+        ['`EI`  `DI`  `RTI`', 'Interruptions activées (chapitre 8).'],
       ],
     ),
     ManualHeading('Bon à savoir'),
@@ -410,6 +418,144 @@ const List<ManualChapter> manualFr = [
     ),
   ]),
 
+  ManualChapter('Minuterie et interruptions', [
+    ManualText(
+      'Le CPU Étendu a une **minuterie** matérielle, dessinée sous le '
+      'pointeur de pile. Un programme peut l’attendre en la lisant ou, '
+      'avec les **interruptions** activées, la laisser appeler une routine '
+      'd’elle-même.',
+    ),
+    ManualHeading('La minuterie'),
+    ManualTable(
+      ['Instruction', 'Usage'],
+      [
+        [
+          '`STT`',
+          'Charger la minuterie depuis A. Elle décompte de un par cycle '
+              'd’horloge ; 0 l’arrête.',
+        ],
+        [
+          '`LDT`',
+          'Copier la minuterie dans A. Les indicateurs ne changent pas.',
+        ],
+      ],
+    ),
+    ManualText(
+      'Quand la minuterie passe de 1 à 0, elle lève une **requête**, '
+      'visible dans le panneau MINUTERIE ; le `STT` suivant l’efface. La '
+      'minuterie compte des cycles, pas des secondes : un programme se '
+      'déroule de la même façon à toutes les vitesses d’horloge. Sans '
+      'interruptions, le programme **scrute** : il lit la minuterie '
+      'jusqu’à 0.',
+    ),
+    ManualCode(
+      '; Count to 5, one step every\n'
+      '; 20 cycles, by polling\n'
+      'loop:   LDI 20\n'
+      '        STT           ; timer = 20\n'
+      'wait:   LDT           ; A = timer\n'
+      '        CMP zero      ; LDT keeps the flags\n'
+      '        JNZ wait\n'
+      '        LDA n\n'
+      '        ADI 1\n'
+      '        STA n\n'
+      '        OUT\n'
+      '        CMP five\n'
+      '        JNZ loop\n'
+      '        HLT\n'
+      'n:      .db 0\n'
+      'zero:   .db 0\n'
+      'five:   .db 5',
+    ),
+    ManualHeading('Les interruptions'),
+    ManualText(
+      'Mettre **Interruptions** sur **Oui** dans la barre du haut (Étendu '
+      'seulement). Le CPU reçoit l’indicateur **I**, trois instructions et '
+      'la séquence d’interruption. Désactivées, `EI`, `DI` et `RTI` sont '
+      'des erreurs d’assemblage. Changer redémarre le programme.',
+    ),
+    ManualTable(
+      ['Instruction', 'Usage'],
+      [
+        ['`EI`', 'I = 1 : interruptions autorisées.'],
+        ['`DI`', 'I = 0 : interruptions bloquées ; les requêtes attendent.'],
+        [
+          '`RTI`',
+          'Retour d’une routine : les indicateurs, puis PC, reviennent de '
+              'la pile. 7 cycles.',
+        ],
+      ],
+    ),
+    ManualList([
+      'Une interruption n’a lieu qu’**entre deux instructions**, et '
+          'seulement si I = 1. I vaut 0 après Reset : aucun programme '
+          'n’est interrompu avant son `EI`.',
+      'La **séquence d’interruption** (INT) remplace la lecture suivante. '
+          'En 5 cycles, elle empile PC, empile les indicateurs, met I à 0 '
+          'et saute à la routine. Elle ne compte pas comme une instruction.',
+      'Deux sources, chacune avec sa routine : la **minuterie** en 0x10, '
+          'le **clavier** en 0x14. Si les deux demandent, la minuterie '
+          'passe d’abord. Placer une routine avec `.org 0x10`. Avec les '
+          'deux routines, celle en 0x10 commence par un `JMP` : 4 octets '
+          'seulement les séparent.',
+      'Le clavier ne demande qu’après `OUT 5` avec 1 (0 l’arrête). Sa '
+          'requête prend fin quand `IN 5` lit la touche.',
+      'Les interruptions ne s’imbriquent pas : I reste à 0 dans la '
+          'routine jusqu’à ce que `RTI` le rétablisse.',
+    ]),
+    ManualHeading('Sauvegarde comme sur le 6502'),
+    ManualText(
+      'GlassBox suit la convention du **6502**, le CPU de l’Apple II et du '
+      'Commodore 64 : lors d’une interruption, le matériel sauvegarde le '
+      'compteur de programme **et les indicateurs**. PC va d’abord sur la '
+      'pile, puis l’octet des indicateurs ; `RTI` les reprend dans l’ordre '
+      'inverse. L’octet des indicateurs a C au bit 0, Z au bit 1 et I au '
+      'bit 2, comme sur le 6502. Une différence : sur GlassBox, I = 1 veut '
+      'dire interruptions **autorisées** ; sur le 6502, bloquées.',
+    ),
+    ManualText(
+      'Pourquoi les indicateurs ? Une interruption peut tomber entre un '
+      '`CMP` et le `JZ` qui lit son résultat. La routine change Z avec son '
+      'propre `ADI` ou `CMP` ; sans les indicateurs sauvegardés, le `JZ` '
+      'déciderait sur le résultat de la routine. A et B ne sont pas '
+      'sauvegardés : une routine qui s’en sert les sauvegarde d’abord '
+      '(`STA`, ou `PUSH`) et les rétablit avant `RTI`. Le Z80 ne sauvegarde '
+      'que PC et laisse les indicateurs à la routine.',
+    ),
+    ManualCode(
+      '; Every 40 cycles the timer calls\n'
+      '; tick; the main loop counts on\n'
+      'start:  LDA delay\n'
+      '        STT           ; timer = 40\n'
+      '        EI            ; I = 1\n'
+      'main:   LDA work\n'
+      '        ADI 1\n'
+      '        STA work\n'
+      '        JMP main\n'
+      '        .org 0x10     ; timer handler\n'
+      'tick:   STA saveA     ; save A\n'
+      '        LDA ticks\n'
+      '        ADI 1\n'
+      '        STA ticks\n'
+      '        OUT\n'
+      '        LDA delay\n'
+      '        STT           ; again in 40\n'
+      '        LDA saveA     ; restore A\n'
+      '        RTI           ; flags, then PC\n'
+      'delay:  .db 40\n'
+      'ticks:  .db 0\n'
+      'work:   .db 0\n'
+      'saveA:  .db 0',
+    ),
+    ManualText(
+      'En vue Détaillé, le microcode montre les étapes d’INT et, avec les '
+      'interruptions, les lignes T6 et T7 dont `RTI` a besoin. La case '
+      'INDICATEURS montre I et l’état des interruptions : aucune requête, '
+      'une requête qui attend I = 1, l’interruption qui vient, ou l’étape '
+      'd’INT en cours.',
+    ),
+  ]),
+
   ManualChapter('Programmes intégrés', [
     ManualText(
       'Cliquer sur **Programmes intégrés** dans le panneau Programme. Ouvrir '
@@ -491,6 +637,11 @@ const List<ManualChapter> manualFr = [
               '`POP`, `CALL`.',
         ],
         ['Port', 'Une connexion numérotée vers un périphérique.'],
+        [
+          'Interruption',
+          'Une requête qui fait exécuter au CPU une routine entre deux '
+              'instructions, puis le ramène où il était.',
+        ],
       ],
     ),
   ]),

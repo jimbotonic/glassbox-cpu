@@ -51,6 +51,7 @@ class CPULayout extends StatelessWidget {
   // View controls
   final ValueChanged<bool> onDetailedViewChanged;
   final ValueChanged<CpuMode> onModeChanged;
+  final ValueChanged<bool> onInterruptsChanged;
 
   // Program
   final void Function(int address, int value) onRamEdit;
@@ -85,6 +86,7 @@ class CPULayout extends StatelessWidget {
     required this.onReset,
     required this.onDetailedViewChanged,
     required this.onModeChanged,
+    required this.onInterruptsChanged,
     required this.onRamEdit,
     required this.onAssemble,
     required this.onBreakpointsChanged,
@@ -127,6 +129,8 @@ class CPULayout extends StatelessWidget {
           TopBar(
             mode: cpu.mode,
             onModeChanged: onModeChanged,
+            interrupts: cpu.interrupts,
+            onInterruptsChanged: onInterruptsChanged,
             detailed: detailedView,
             onDetailedChanged: onDetailedViewChanged,
             onAbout: () => showAboutGlassBox(context),
@@ -180,6 +184,8 @@ class CPULayout extends StatelessWidget {
                       onCursorAddressChanged: onCursorAddressChanged,
                       mode: cpu.mode,
                       onModeChanged: onModeChanged,
+                      interrupts: cpu.interrupts,
+                      onInterruptsChanged: onInterruptsChanged,
                     ),
                   ),
                 ],

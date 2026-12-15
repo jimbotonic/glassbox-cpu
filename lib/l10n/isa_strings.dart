@@ -20,6 +20,9 @@ enum IsaCard {
   inPort([Opcode.inPort]),
   stt([Opcode.stt]),
   ldt([Opcode.ldt]),
+  ei([Opcode.ei]),
+  di([Opcode.di]),
+  rti([Opcode.rti]),
   // Classic.
   nop([Opcode.nop]),
   hlt([Opcode.hlt]),
@@ -66,6 +69,7 @@ abstract class IsaStrings {
   String get catExtJumps;
   String get catExtIo;
   String get catExtTimer;
+  String get catExtIrq;
   String get catControl;
   String get catData;
   String get catArith;
@@ -167,6 +171,8 @@ class _En implements IsaStrings {
   String get catExtIo => 'EXTENDED: I/O PORTS';
   @override
   String get catExtTimer => 'EXTENDED: TIMER';
+  @override
+  String get catExtIrq => 'EXTENDED: INTERRUPTS';
   @override
   String get catControl => 'CONTROL FLOW';
   @override
@@ -309,6 +315,29 @@ class _En implements IsaStrings {
       'The timer drives the bus into A (TO|AI). Sets no flags: test the '
           'value with CMP, or wait in a loop until it reaches 0.',
       'A = cycles left',
+    ),
+    IsaCard.ei => const IsaEntry(
+      'Allow interrupts: I = 1.',
+      _none,
+      'Sets the I flag (IE). From the next instruction on, a timer or '
+          'keypad request runs the interrupt sequence instead of the fetch. '
+          'Only with the Interrupts switch on.',
+      'allow interrupts',
+    ),
+    IsaCard.di => const IsaEntry(
+      'Block interrupts: I = 0.',
+      _none,
+      'Clears the I flag (ID). Requests wait, held, until EI. Only with '
+          'the Interrupts switch on.',
+      'block interrupts',
+    ),
+    IsaCard.rti => const IsaEntry(
+      'Return from an interrupt handler.',
+      _none,
+      'Pulls the flags (C, Z and I) from the stack (RO|FB|SP+), then the '
+          'return address into PC (RO|J): the interrupted program goes on '
+          'as if nothing happened. 7 cycles.',
+      'back to the program',
     ),
     IsaCard.nop => const IsaEntry(
       'No Operation - Does nothing, uses one clock cycle.',
@@ -488,6 +517,8 @@ class _Fr implements IsaStrings {
   @override
   String get catExtTimer => 'ÉTENDU : MINUTERIE';
   @override
+  String get catExtIrq => 'ÉTENDU : INTERRUPTIONS';
+  @override
   String get catControl => 'FLUX DE CONTRÔLE';
   @override
   String get catData => 'TRANSFERT DE DONNÉES';
@@ -630,6 +661,30 @@ class _Fr implements IsaStrings {
           'indicateurs : tester la valeur avec CMP, ou attendre en '
           'boucle qu’elle arrive à 0.',
       'A = cycles restants',
+    ),
+    IsaCard.ei => const IsaEntry(
+      'Autoriser les interruptions : I = 1.',
+      _none,
+      'Met l’indicateur I à 1 (IE). Dès l’instruction suivante, une '
+          'requête de la minuterie ou du clavier lance la séquence '
+          'd’interruption au lieu de la lecture. Seulement avec les '
+          'interruptions activées.',
+      'autoriser les interruptions',
+    ),
+    IsaCard.di => const IsaEntry(
+      'Bloquer les interruptions : I = 0.',
+      _none,
+      'Met l’indicateur I à 0 (ID). Les requêtes attendent, tenues, '
+          'jusqu’au EI. Seulement avec les interruptions activées.',
+      'bloquer les interruptions',
+    ),
+    IsaCard.rti => const IsaEntry(
+      'Retour d’une routine d’interruption.',
+      _none,
+      'Dépile les indicateurs (C, Z et I) (RO|FB|SP+), puis l’adresse de '
+          'retour dans PC (RO|J) : le programme interrompu reprend comme si '
+          'de rien n’était. 7 cycles.',
+      'retour au programme',
     ),
     IsaCard.nop => const IsaEntry(
       "Aucune opération - Ne fait rien, prend un cycle d'horloge.",
@@ -823,6 +878,8 @@ class _De implements IsaStrings {
   @override
   String get catExtTimer => 'ERWEITERT: TIMER';
   @override
+  String get catExtIrq => 'ERWEITERT: INTERRUPTS';
+  @override
   String get catControl => 'PROGRAMMABLAUF';
   @override
   String get catData => 'DATENTRANSFER';
@@ -968,6 +1025,29 @@ class _De implements IsaStrings {
           'Wert mit CMP prüfen oder in einer Schleife warten, bis er 0 '
           'erreicht.',
       'A = verbleibende Takte',
+    ),
+    IsaCard.ei => const IsaEntry(
+      'Interrupts erlauben: I = 1.',
+      _none,
+      'Setzt das I-Flag (IE). Ab dem nächsten Befehl startet eine '
+          'Anforderung von Timer oder Tastatur die Interrupt-Folge statt '
+          'des Holens. Nur mit eingeschalteten Interrupts.',
+      'Interrupts erlauben',
+    ),
+    IsaCard.di => const IsaEntry(
+      'Interrupts sperren: I = 0.',
+      _none,
+      'Löscht das I-Flag (ID). Anforderungen warten, gehalten, bis EI. '
+          'Nur mit eingeschalteten Interrupts.',
+      'Interrupts sperren',
+    ),
+    IsaCard.rti => const IsaEntry(
+      'Rückkehr aus einer Interrupt-Routine.',
+      _none,
+      'Holt die Flags (C, Z und I) vom Stapel (RO|FB|SP+), dann die '
+          'Rücksprungadresse nach PC (RO|J): Das unterbrochene Programm '
+          'läuft weiter, als wäre nichts gewesen. 7 Takte.',
+      'zurück zum Programm',
     ),
     IsaCard.nop => const IsaEntry(
       'Keine Operation - Tut nichts, braucht einen Taktzyklus.',

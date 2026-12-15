@@ -48,6 +48,8 @@ abstract class EditorStrings {
   String unknownInstruction(String keyword);
   String cannotTakeIndexed(String keyword);
   String extendedOnly(String usage);
+  String needsInterrupts(String usage);
+  String orgBackwards(String target, String at);
   String unexpected(String token);
   String requiresOperand(String mnemonic);
   String takesNoOperand(String mnemonic, String got);
@@ -147,6 +149,7 @@ class _En implements EditorStrings {
     BuiltinProgramCategory.patterns => 'Patterns',
     BuiltinProgramCategory.extended => 'Extended CPU',
     BuiltinProgramCategory.devices => 'I/O devices',
+    BuiltinProgramCategory.timer => 'Timer & interrupts',
     BuiltinProgramCategory.algorithms => 'Algorithms',
     BuiltinProgramCategory.projects => 'Games & projects',
   };
@@ -180,9 +183,26 @@ class _En implements EditorStrings {
     BuiltinProgramId.codeLock => 'Code lock (keypad)',
     BuiltinProgramId.guessNumber => 'Guess the number (keypad)',
     BuiltinProgramId.lunarLanding => 'Lunar landing (Apollo 11)',
+    BuiltinProgramId.timerPolling => 'Timer: polling (LDT)',
+    BuiltinProgramId.timerTicker => 'Timer interrupt (ticker)',
+    BuiltinProgramId.keypadInterrupt => 'Keypad interrupt',
   };
   @override
   String programDescription(BuiltinProgramId id) => switch (id) {
+    BuiltinProgramId.timerPolling =>
+      'Counts to 5, one step every 20 cycles: STT starts the timer and '
+          'the program reads it with LDT until it reaches 0. No interrupts '
+          'needed. At any clock speed the pace in cycles stays the same.',
+    BuiltinProgramId.timerTicker =>
+      'Needs interrupts, switched on when opened. The main loop counts in '
+          'work; every 40 cycles the timer interrupts it, and the handler '
+          'at 0x10 counts and shows ticks. Step through an INT: PC and the '
+          'flags go on the stack, RTI brings them back.',
+    BuiltinProgramId.keypadInterrupt =>
+      'Needs interrupts, switched on when opened. The main loop counts; '
+          'each key press calls the handler at 0x14, which writes the key '
+          'on the LCD. No waiting loop: OUT 5 with 1 turns the keypad '
+          'interrupt on, and IN 5 ends each request.',
     BuiltinProgramId.counter => 'Counts from 0 to 255 continuously',
     BuiltinProgramId.binaryBlinker => 'Alternates between 0 and 1 continuously',
     BuiltinProgramId.fibonacci =>
@@ -286,6 +306,12 @@ class _En implements EditorStrings {
       '$keyword cannot take [B]; only LDA [B] is indexed';
   @override
   String extendedOnly(String usage) => '$usage exists only in Extended mode';
+  @override
+  String needsInterrupts(String usage) =>
+      '$usage needs interrupts: switch Interrupts on in the top bar';
+  @override
+  String orgBackwards(String target, String at) =>
+      '.org $target goes back: the code already reaches $at';
   @override
   String unexpected(String token) => 'Unexpected "$token"';
   @override
@@ -402,6 +428,7 @@ class _Fr implements EditorStrings {
     BuiltinProgramCategory.patterns => 'Motifs',
     BuiltinProgramCategory.extended => 'CPU étendu',
     BuiltinProgramCategory.devices => 'Périphériques E/S',
+    BuiltinProgramCategory.timer => 'Minuterie et interruptions',
     BuiltinProgramCategory.algorithms => 'Algorithmes',
     BuiltinProgramCategory.projects => 'Jeux et projets',
   };
@@ -437,9 +464,29 @@ class _Fr implements EditorStrings {
     BuiltinProgramId.codeLock => 'Serrure à code (clavier)',
     BuiltinProgramId.guessNumber => 'Deviner le nombre (clavier)',
     BuiltinProgramId.lunarLanding => 'Alunissage (Apollo 11)',
+    BuiltinProgramId.timerPolling => 'Minuterie\u202F: scrutation (LDT)',
+    BuiltinProgramId.timerTicker => 'Interruption de la minuterie',
+    BuiltinProgramId.keypadInterrupt => 'Interruption du clavier',
   };
   @override
   String programDescription(BuiltinProgramId id) => switch (id) {
+    BuiltinProgramId.timerPolling =>
+      'Compte jusqu’à 5, un pas tous les 20 cycles\u202F: STT lance la '
+          'minuterie et le programme la lit avec LDT jusqu’à 0. Sans '
+          'interruptions. À toute vitesse d’horloge, le rythme en cycles '
+          'reste le même.',
+    BuiltinProgramId.timerTicker =>
+      'Avec interruptions, activées à l’ouverture. La boucle principale '
+          'compte dans work\u202F; tous les 40 cycles, la minuterie '
+          'l’interrompt et la routine en 0x10 compte et affiche ticks. '
+          'Suivre un INT pas à pas\u202F: PC et les indicateurs vont sur '
+          'la pile, RTI les reprend.',
+    BuiltinProgramId.keypadInterrupt =>
+      'Avec interruptions, activées à l’ouverture. La boucle principale '
+          'compte\u202F; chaque touche appelle la routine en 0x14, qui '
+          'écrit la touche sur le LCD. Sans boucle d’attente\u202F: OUT 5 '
+          'avec 1 active l’interruption du clavier, et IN 5 termine chaque '
+          'requête.',
     BuiltinProgramId.counter => 'Compte de 0 à 255 en boucle',
     BuiltinProgramId.binaryBlinker => 'Alterne entre 0 et 1 en boucle',
     BuiltinProgramId.fibonacci =>
@@ -553,6 +600,12 @@ class _Fr implements EditorStrings {
       "$keyword n'accepte pas [B]\u202F; seul LDA [B] est indexé";
   @override
   String extendedOnly(String usage) => "$usage n'existe qu'en mode Étendu";
+  @override
+  String needsInterrupts(String usage) =>
+      '$usage demande les interruptions : les activer dans la barre du haut';
+  @override
+  String orgBackwards(String target, String at) =>
+      '.org $target revient en arrière : le code atteint déjà $at';
   @override
   String unexpected(String token) => 'Inattendu\u202F: «\u202F$token\u202F»';
   @override
@@ -674,6 +727,7 @@ class _De implements EditorStrings {
     BuiltinProgramCategory.patterns => 'Muster',
     BuiltinProgramCategory.extended => 'Erweiterte CPU',
     BuiltinProgramCategory.devices => 'E/A-Geräte',
+    BuiltinProgramCategory.timer => 'Timer & Interrupts',
     BuiltinProgramCategory.algorithms => 'Algorithmen',
     BuiltinProgramCategory.projects => 'Spiele & Projekte',
   };
@@ -707,9 +761,28 @@ class _De implements EditorStrings {
     BuiltinProgramId.codeLock => 'Zahlenschloss (Tastenfeld)',
     BuiltinProgramId.guessNumber => 'Zahlenraten (Tastenfeld)',
     BuiltinProgramId.lunarLanding => 'Mondlandung (Apollo 11)',
+    BuiltinProgramId.timerPolling => 'Timer: Abfragen (LDT)',
+    BuiltinProgramId.timerTicker => 'Timer-Interrupt (Ticker)',
+    BuiltinProgramId.keypadInterrupt => 'Tastatur-Interrupt',
   };
   @override
   String programDescription(BuiltinProgramId id) => switch (id) {
+    BuiltinProgramId.timerPolling =>
+      'Zählt bis 5, ein Schritt alle 20 Takte: STT startet den Timer, und '
+          'das Programm liest ihn mit LDT, bis er 0 ist. Ohne Interrupts. '
+          'Bei jeder Taktgeschwindigkeit bleibt der Rhythmus in Takten '
+          'gleich.',
+    BuiltinProgramId.timerTicker =>
+      'Mit Interrupts, beim Öffnen eingeschaltet. Die Hauptschleife zählt '
+          'in work; alle 40 Takte unterbricht sie der Timer, und die '
+          'Routine bei 0x10 zählt und zeigt ticks. Ein INT schrittweise '
+          'verfolgen: PC und Flags kommen auf den Stapel, RTI holt sie '
+          'zurück.',
+    BuiltinProgramId.keypadInterrupt =>
+      'Mit Interrupts, beim Öffnen eingeschaltet. Die Hauptschleife zählt; '
+          'jeder Tastendruck ruft die Routine bei 0x14, die die Taste aufs '
+          'LCD schreibt. Ohne Warteschleife: OUT 5 mit 1 schaltet den '
+          'Tastatur-Interrupt ein, und IN 5 beendet jede Anforderung.',
     BuiltinProgramId.counter => 'Zählt fortlaufend von 0 bis 255',
     BuiltinProgramId.binaryBlinker => 'Wechselt fortlaufend zwischen 0 und 1',
     BuiltinProgramId.fibonacci =>
@@ -821,6 +894,12 @@ class _De implements EditorStrings {
       '$keyword kann kein [B] nehmen; nur LDA [B] ist indiziert';
   @override
   String extendedOnly(String usage) => '$usage gibt es nur im Modus Erweitert';
+  @override
+  String needsInterrupts(String usage) =>
+      '$usage braucht Interrupts: oben in der Leiste einschalten';
+  @override
+  String orgBackwards(String target, String at) =>
+      '.org $target geht zurück: der Code reicht schon bis $at';
   @override
   String unexpected(String token) => 'Unerwartet: „$token“';
   @override

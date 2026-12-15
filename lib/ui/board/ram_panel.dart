@@ -100,6 +100,7 @@ class _RamPanelState extends State<RamPanel> {
         address: address,
         currentValue: cpu.ram[address],
         mode: cpu.mode,
+        interrupts: cpu.interrupts,
         onValueChanged: (value) => widget.onEdit(address, value),
       ),
     );

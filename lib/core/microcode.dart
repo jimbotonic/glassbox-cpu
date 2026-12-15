@@ -49,33 +49,38 @@ class Microcode {
   static final int _do = ControlWord.dout.hex;
   static final int _to = ControlWord.to.hex;
   static final int _ti = ControlWord.ti.hex;
+  static final int _fo = ControlWord.fo.hex;
+  static final int _fb = ControlWord.fb.hex;
+  static final int _vo = ControlWord.vo.hex;
+  static final int _ie = ControlWord.ie.hex;
+  static final int _id = ControlWord.id.hex;
 
   /// T0: MAR <- PC.  T1: IR <- RAM[MAR], PC++.
   static final List<int> fetch = List.unmodifiable([
-    _co | _mi,
-    _ro | _ii | _ce,
+    _co + _mi,
+    _ro + _ii + _ce,
   ]);
 
   static final List<int> _empty = List.unmodifiable([0]);
 
   // ---------------------------------------------------------------- Classic
 
-  static final List<int> _classicJump = List.unmodifiable([_io | _j]);
+  static final List<int> _classicJump = List.unmodifiable([_io + _j]);
 
   /// Execute steps of each unconditional Classic instruction.
   static final Map<Opcode, List<int>> _classic = Map.unmodifiable({
     Opcode.nop: _empty,
-    Opcode.lda: List<int>.unmodifiable([_io | _mi, _ro | _ai]),
-    Opcode.add: List<int>.unmodifiable([_io | _mi, _ro | _bi, _so | _ai | _fi]),
+    Opcode.lda: List<int>.unmodifiable([_io + _mi, _ro + _ai]),
+    Opcode.add: List<int>.unmodifiable([_io + _mi, _ro + _bi, _so + _ai + _fi]),
     Opcode.sub: List<int>.unmodifiable([
-      _io | _mi,
-      _ro | _bi,
-      _so | _ai | _su | _fi,
+      _io + _mi,
+      _ro + _bi,
+      _so + _ai + _su + _fi,
     ]),
-    Opcode.sta: List<int>.unmodifiable([_io | _mi, _ao | _ri]),
-    Opcode.ldi: List<int>.unmodifiable([_io | _ai]),
+    Opcode.sta: List<int>.unmodifiable([_io + _mi, _ao + _ri]),
+    Opcode.ldi: List<int>.unmodifiable([_io + _ai]),
     Opcode.jmp: _classicJump,
-    Opcode.out: List<int>.unmodifiable([_ao | _oi]),
+    Opcode.out: List<int>.unmodifiable([_ao + _oi]),
     Opcode.hlt: List<int>.unmodifiable([_hlt]),
   });
 
@@ -84,16 +89,16 @@ class Microcode {
   /// Operand byte address into MAR, then the byte at that address, which
   /// is itself an address, into MAR; PC moves past the operand.
   static List<int> _direct(List<int> then) =>
-      List.unmodifiable([_co | _mi, _ro | _mi | _ce, ...then]);
+      List.unmodifiable([_co + _mi, _ro + _mi + _ce, ...then]);
 
   /// Operand byte (a value) into [into]; PC moves past the operand.
   static List<int> _immediate(int into, [List<int> then = const []]) =>
-      List.unmodifiable([_co | _mi, _ro | into | _ce, ...then]);
+      List.unmodifiable([_co + _mi, _ro + into + _ce, ...then]);
 
   /// Operand byte into PC.
   static final List<int> _extendedJump = List.unmodifiable([
-    _co | _mi,
-    _ro | _j,
+    _co + _mi,
+    _ro + _j,
   ]);
 
   /// Untaken jump: step over the operand byte.
@@ -101,52 +106,74 @@ class Microcode {
 
   /// `A <- A op RAM[addr]` with flags, B as the ALU's second input.
   static List<int> _aluDirect(int op) =>
-      _direct([_ro | _bi, _so | _ai | op | _fi]);
+      _direct([_ro + _bi, _so + _ai + op + _fi]);
 
   /// Execute steps of each unconditional Extended instruction.
   static final Map<Opcode, List<int>> _extended = Map.unmodifiable({
     Opcode.nop: _empty,
-    Opcode.lda: _direct([_ro | _ai]),
-    Opcode.ldb: _direct([_ro | _bi]),
-    Opcode.sta: _direct([_ao | _ri]),
+    Opcode.lda: _direct([_ro + _ai]),
+    Opcode.ldb: _direct([_ro + _bi]),
+    Opcode.sta: _direct([_ao + _ri]),
     Opcode.ldi: _immediate(_ai),
-    Opcode.ldaIndexed: List<int>.unmodifiable([_bo | _mi, _ro | _ai]),
+    Opcode.ldaIndexed: List<int>.unmodifiable([_bo + _mi, _ro + _ai]),
     Opcode.add: _aluDirect(0),
     Opcode.sub: _aluDirect(_su),
     Opcode.and: _aluDirect(_an),
     Opcode.or: _aluDirect(_or),
     Opcode.xor: _aluDirect(_xr),
     // Compare: subtract for the flags only; nothing reads the result.
-    Opcode.cmp: _direct([_ro | _bi, _so | _su | _fi]),
-    Opcode.adi: _immediate(_bi, [_so | _ai | _fi]),
-    Opcode.sbi: _immediate(_bi, [_so | _ai | _su | _fi]),
-    Opcode.shl: List<int>.unmodifiable([_so | _ai | _sl | _fi]),
-    Opcode.shr: List<int>.unmodifiable([_so | _ai | _sr | _fi]),
+    Opcode.cmp: _direct([_ro + _bi, _so + _su + _fi]),
+    Opcode.adi: _immediate(_bi, [_so + _ai + _fi]),
+    Opcode.sbi: _immediate(_bi, [_so + _ai + _su + _fi]),
+    Opcode.shl: List<int>.unmodifiable([_so + _ai + _sl + _fi]),
+    Opcode.shr: List<int>.unmodifiable([_so + _ai + _sr + _fi]),
     Opcode.jmp: _extendedJump,
-    Opcode.out: List<int>.unmodifiable([_ao | _oi]),
+    Opcode.out: List<int>.unmodifiable([_ao + _oi]),
     Opcode.hlt: List<int>.unmodifiable([_hlt]),
     // SP points at the next free byte: write there, then move down.
-    Opcode.push: List<int>.unmodifiable([_spo | _mi, _ao | _ri | _spDec]),
+    Opcode.push: List<int>.unmodifiable([_spo + _mi, _ao + _ri + _spDec]),
     // Move up to the last byte written, then read it.
-    Opcode.pop: List<int>.unmodifiable([_spInc, _spo | _mi, _ro | _ai]),
+    Opcode.pop: List<int>.unmodifiable([_spInc, _spo + _mi, _ro + _ai]),
     // Push PC, which points at the operand byte, then jump to the operand.
     Opcode.call: List<int>.unmodifiable([
-      _spo | _mi,
-      _co | _ri | _spDec,
-      _co | _mi,
-      _ro | _j,
+      _spo + _mi,
+      _co + _ri + _spDec,
+      _co + _mi,
+      _ro + _j,
     ]),
     // Pop the saved PC, then step over the CALL's operand byte.
-    Opcode.ret: List<int>.unmodifiable([_spInc, _spo | _mi, _ro | _j, _ce]),
+    Opcode.ret: List<int>.unmodifiable([_spInc, _spo + _mi, _ro + _j, _ce]),
     // Port number into the port register, then A to that device...
-    Opcode.outPort: _immediate(_pi, [_ao | _di]),
+    Opcode.outPort: _immediate(_pi, [_ao + _di]),
     // ...or that device's value into A. IN sets no flags: only the ALU does.
-    Opcode.inPort: _immediate(_pi, [_do | _ai]),
+    Opcode.inPort: _immediate(_pi, [_do + _ai]),
     // A into the timer, which starts counting down from it...
-    Opcode.stt: List<int>.unmodifiable([_ao | _ti]),
+    Opcode.stt: List<int>.unmodifiable([_ao + _ti]),
     // ...or the timer's count into A. Like IN, it sets no flags.
-    Opcode.ldt: List<int>.unmodifiable([_to | _ai]),
+    Opcode.ldt: List<int>.unmodifiable([_to + _ai]),
+    Opcode.ei: List<int>.unmodifiable([_ie]),
+    Opcode.di: List<int>.unmodifiable([_id]),
+    // Pull the flags first, I included, then the return address: the
+    // reverse of INT.
+    Opcode.rti: List<int>.unmodifiable([
+      _spInc,
+      _spo + _mi,
+      _ro + _fb + _spInc,
+      _spo + _mi,
+      _ro + _j,
+    ]),
   });
+
+  /// The interrupt sequence, run instead of the fetch: push the PC (the
+  /// address of the next instruction), push the flags, then jump to the
+  /// handler with I = 0.
+  static final List<int> interrupt = List.unmodifiable([
+    _spo + _mi,
+    _co + _ri + _spDec,
+    _spo + _mi,
+    _fo + _ri + _spDec,
+    _vo + _j + _id,
+  ]);
 
   /// Whether the conditional jump [opcode] is taken with these flags, or
   /// null if [opcode] is not a conditional jump. The flag outputs feed the
@@ -203,8 +230,14 @@ class Microcode {
       fetch.length +
       executeSteps(opcode, mode: mode, carry: carry, zero: zero).length;
 
-  /// Most micro-steps any instruction of [mode] takes.
-  static int maxStepCount(CpuMode mode) => mode == CpuMode.classic ? 5 : 6;
+  /// Rows of the microcode counter: T0-T4 in Classic, T0-T5 in Extended,
+  /// T0-T7 with interrupts (RTI takes 7 steps).
+  static int maxStepCount(CpuMode mode, {bool interrupts = false}) =>
+      mode == CpuMode.classic
+      ? 5
+      : interrupts
+      ? 8
+      : 6;
 
   /// Active signal mnemonics of [word], e.g. `CO|MI`, or `-` if none.
   static String describe(int word) {

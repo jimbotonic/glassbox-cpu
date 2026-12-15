@@ -16,7 +16,13 @@ import 'package:flutter_test/flutter_test.dart';
 
   final outputs = <int>[];
   final cpu = Cpu(mode: program!.mode)
-    ..load(Assembler(mode: program.mode).assemble(program.code))
+    ..setInterrupts(program.interrupts)
+    ..load(
+      Assembler(
+        mode: program.mode,
+        interrupts: program.interrupts,
+      ).assemble(program.code),
+    )
     ..onOutput = outputs.add;
 
   for (int i = 0; i < maxTicks && !cpu.halted; i++) {
@@ -29,7 +35,10 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('every built-in program assembles and fits in RAM', () {
     for (final program in BuiltinProgramList.all) {
-      final code = Assembler(mode: program.mode).assemble(program.code);
+      final code = Assembler(
+        mode: program.mode,
+        interrupts: program.interrupts,
+      ).assemble(program.code);
       expect(
         code.length,
         lessThanOrEqualTo(program.mode.ramSize),

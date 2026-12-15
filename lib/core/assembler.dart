@@ -109,11 +109,18 @@ final RegExp _identifierPattern = RegExp(r'^[A-Za-z_]\w*$');
 class Assembler {
   final CpuMode mode;
 
+  /// Whether the CPU has interrupts (the Interrupts switch): without them,
+  /// EI, DI and RTI are errors.
+  final bool interrupts;
+
   /// Bytes of RAM the program must fit into.
   final int memorySize;
 
-  Assembler({this.mode = CpuMode.classic, int? memorySize})
-    : memorySize = memorySize ?? mode.ramSize;
+  Assembler({
+    this.mode = CpuMode.classic,
+    int? memorySize,
+    this.interrupts = false,
+  }) : memorySize = memorySize ?? mode.ramSize;
 
   List<int> assemble(String source) =>
       assembleWithSourceMap(source).machineCode;
@@ -126,6 +133,27 @@ class Assembler {
     // Pass 1: give every label an address and every constant its value.
     int address = 0;
     for (final s in statements) {
+      // `.org addr`: the next byte goes at addr; the gap is zeros (NOP).
+      // A label on the line names addr.
+      if (s.keyword == '.ORG') {
+        final target = _value(s.operands, symbols, s.line);
+        if (target < address) {
+          throw AssemblerError(
+            tEditor.orgBackwards(
+              mode.hexAddress(target),
+              mode.hexAddress(address),
+            ),
+            line: s.line,
+          );
+        }
+        s.size = target - address;
+        address = target;
+        if (s.label != null) {
+          _define(symbols, s.label!, address, s.line);
+          labels.putIfAbsent(address, () => s.label!);
+        }
+        continue;
+      }
       if (s.label != null) {
         _define(symbols, s.label!, address, s.line);
         labels.putIfAbsent(address, () => s.label!);
@@ -162,7 +190,15 @@ class Assembler {
     final dataAddresses = <int>{};
     for (final s in statements) {
       if (s.size == 0) continue;
-      if (s.keyword == '.DB') {
+      if (s.keyword == '.ORG') {
+        // Filler, not code: marked as data so nothing reads it as an
+        // instruction.
+        for (int i = 0; i < s.size; i++) {
+          dataAddresses.add(machineCode.length);
+          machineCode.add(0);
+          sourceLines.add(s.line - 1);
+        }
+      } else if (s.keyword == '.DB') {
         for (final item in _dataItems(s)) {
           for (final byte in item.bytes(symbols)) {
             dataAddresses.add(machineCode.length);
@@ -265,6 +301,9 @@ class Assembler {
     );
     if (!opcode.isAvailableIn(mode)) {
       throw AssemblerError(tEditor.extendedOnly(opcode.usage), line: s.line);
+    }
+    if (opcode.needsInterrupts && !interrupts) {
+      throw AssemblerError(tEditor.needsInterrupts(opcode.usage), line: s.line);
     }
     return opcode;
   }

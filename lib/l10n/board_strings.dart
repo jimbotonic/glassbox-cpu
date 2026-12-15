@@ -3,6 +3,13 @@ import 'l10n.dart';
 /// Text of the board: the datapath cards, RAM, display, I/O devices, and
 /// the real-hardware dialog and bridge.
 abstract class BoardStrings {
+  // Interrupts, in the FLAGS box
+  String get interruptFlag; // 'interrupts' (name of the I chip)
+  String get irqNone;
+  String irqBlocked(String source);
+  String irqPending(String source, String vector);
+  String irqRunning(String source, int step, int of);
+
   // ------------------------------------------------------------ datapath
   String get programCounter; // 'PROGRAM COUNTER'
   String get memoryAddress; // 'MEMORY ADDRESS'
@@ -189,6 +196,18 @@ abstract class BoardStrings {
 BoardStrings get tBoard => L10n.pick(const _En(), const _Fr(), const _De());
 
 class _En implements BoardStrings {
+  @override
+  String get interruptFlag => 'interrupts';
+  @override
+  String get irqNone => '→ no request';
+  @override
+  String irqBlocked(String source) => '◂ $source · waits for I = 1';
+  @override
+  String irqPending(String source, String vector) =>
+      '◂ $source · INT next → $vector';
+  @override
+  String irqRunning(String source, int step, int of) =>
+      'INT ($source) · step $step/$of';
   const _En();
 
   @override
@@ -563,6 +582,18 @@ class _En implements BoardStrings {
 }
 
 class _Fr implements BoardStrings {
+  @override
+  String get interruptFlag => 'interruptions';
+  @override
+  String get irqNone => '→ aucune requête';
+  @override
+  String irqBlocked(String source) => '◂ $source · attend I = 1';
+  @override
+  String irqPending(String source, String vector) =>
+      '◂ $source · INT ensuite → $vector';
+  @override
+  String irqRunning(String source, int step, int of) =>
+      'INT ($source) · étape $step/$of';
   const _Fr();
 
   @override
@@ -946,6 +977,18 @@ class _Fr implements BoardStrings {
 }
 
 class _De implements BoardStrings {
+  @override
+  String get interruptFlag => 'Interrupts';
+  @override
+  String get irqNone => '→ keine Anforderung';
+  @override
+  String irqBlocked(String source) => '◂ $source · wartet auf I = 1';
+  @override
+  String irqPending(String source, String vector) =>
+      '◂ $source · als Nächstes INT → $vector';
+  @override
+  String irqRunning(String source, int step, int of) =>
+      'INT ($source) · Schritt $step/$of';
   const _De();
 
   @override

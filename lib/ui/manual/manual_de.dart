@@ -78,13 +78,14 @@ const List<ManualChapter> manualDe = [
           'Register',
           'Auf beiden Seiten des Busses. Links: Programmzähler, '
               'Speicheradresse, RAM, Befehl und, bei Erweitert, '
-              'Stapelzeiger. Rechts: A, B, die ALU mit ihren Flags, der '
+              'Stapelzeiger und Timer. Rechts: A, B, die ALU mit ihren Flags, der '
               'E/A-Port (Erweitert) und das Ausgaberegister.',
         ],
         [
           'Anzeige',
-          'Unter der linken Spalte: was das Programm mit `OUT` ausgibt. '
-              'Der rote Draht kommt vom Ausgaberegister.',
+          'Was das Programm mit `OUT` ausgibt. Bei Klassisch unter der '
+              'linken Spalte, mit rotem Draht vom Ausgaberegister; bei '
+              'Erweitert oben über den E/A-Geräten.',
         ],
         [
           'E/A-Geräte',
@@ -153,6 +154,11 @@ const List<ManualChapter> manualDe = [
           'Gezählt seit dem letzten Reset. Die Zeit ist Taktzeit: Jeder Takt '
               'zählt eine Periode bei der Geschwindigkeit, mit der er lief. '
               'Schritt zurück macht sie mit rückgängig.',
+        ],
+        [
+          'Interrupts Aus / An',
+          'Nur bei Erweitert: baut die Interrupt-Hardware ein (Kapitel 8). '
+              'Umschalten startet das Programm neu.',
         ],
       ],
     ),
@@ -300,6 +306,8 @@ const List<ManualChapter> manualDe = [
           'Von der Adresse laden, die in B steht: Arrays, Zeichenketten.',
         ],
         ['`OUT port`  `IN port`', 'Geräte (Kapitel 7).'],
+        ['`STT`  `LDT`', 'Der Timer (Kapitel 8).'],
+        ['`EI`  `DI`  `RTI`', 'Interrupts, eingeschaltet (Kapitel 8).'],
       ],
     ),
     ManualHeading('Gut zu wissen'),
@@ -397,6 +405,139 @@ const List<ManualChapter> manualDe = [
     ),
   ]),
 
+  ManualChapter('Timer und Interrupts', [
+    ManualText(
+      'Die erweiterte CPU hat einen Hardware-**Timer**, unter dem '
+      'Stapelzeiger gezeichnet. Ein Programm kann auf ihn warten, indem es '
+      'ihn liest, oder ihn mit eingeschalteten **Interrupts** selbst eine '
+      'Routine aufrufen lassen.',
+    ),
+    ManualHeading('Der Timer'),
+    ManualTable(
+      ['Befehl', 'Zweck'],
+      [
+        [
+          '`STT`',
+          'Den Timer aus A laden. Er zählt pro Takt eins herunter; 0 hält '
+              'ihn an.',
+        ],
+        ['`LDT`', 'Den Timer nach A kopieren. Die Flags bleiben.'],
+      ],
+    ),
+    ManualText(
+      'Geht der Timer von 1 auf 0, stellt er eine **Anforderung**, zu sehen '
+      'im TIMER-Feld; das nächste `STT` löscht sie. Der Timer zählt Takte, '
+      'keine Sekunden: Ein Programm läuft bei jeder Taktgeschwindigkeit '
+      'gleich. Ohne Interrupts **fragt** das Programm ab: Es liest den '
+      'Timer, bis er 0 ist.',
+    ),
+    ManualCode(
+      '; Count to 5, one step every\n'
+      '; 20 cycles, by polling\n'
+      'loop:   LDI 20\n'
+      '        STT           ; timer = 20\n'
+      'wait:   LDT           ; A = timer\n'
+      '        CMP zero      ; LDT keeps the flags\n'
+      '        JNZ wait\n'
+      '        LDA n\n'
+      '        ADI 1\n'
+      '        STA n\n'
+      '        OUT\n'
+      '        CMP five\n'
+      '        JNZ loop\n'
+      '        HLT\n'
+      'n:      .db 0\n'
+      'zero:   .db 0\n'
+      'five:   .db 5',
+    ),
+    ManualHeading('Interrupts'),
+    ManualText(
+      'Oben in der Leiste **Interrupts** auf **An** stellen (nur '
+      'Erweitert). Die CPU bekommt das **I**-Flag, drei Befehle und die '
+      'Interrupt-Folge. Ausgeschaltet sind `EI`, `DI` und `RTI` '
+      'Assemblerfehler. Umschalten startet das Programm neu.',
+    ),
+    ManualTable(
+      ['Befehl', 'Zweck'],
+      [
+        ['`EI`', 'I = 1: Interrupts erlaubt.'],
+        ['`DI`', 'I = 0: Interrupts gesperrt; Anforderungen warten.'],
+        [
+          '`RTI`',
+          'Rückkehr aus einer Routine: erst die Flags, dann PC vom Stapel. '
+              '7 Takte.',
+        ],
+      ],
+    ),
+    ManualList([
+      'Ein Interrupt kommt nur **zwischen zwei Befehlen**, und nur bei '
+          'I = 1. Nach Reset ist I 0: Kein Programm wird vor seinem `EI` '
+          'unterbrochen.',
+      'Die **Interrupt-Folge** (INT) ersetzt das nächste Holen. In 5 '
+          'Takten legt sie PC und die Flags auf den Stapel, setzt I auf 0 '
+          'und springt zur Routine. Sie zählt nicht als Befehl.',
+      'Zwei Quellen mit je einer Routine: der **Timer** bei 0x10, die '
+          '**Tastatur** bei 0x14. Fragen beide, kommt der Timer zuerst. '
+          'Eine Routine platziert `.org 0x10`. Mit beiden Routinen beginnt '
+          'die bei 0x10 mit `JMP`: Nur 4 Bytes trennen sie.',
+      'Die Tastatur fordert erst nach `OUT 5` mit 1 an (0 schaltet ab). '
+          'Ihre Anforderung endet, wenn `IN 5` die Taste liest.',
+      'Interrupts verschachteln sich nicht: I bleibt in der Routine 0, bis '
+          '`RTI` es zurückholt.',
+    ]),
+    ManualHeading('Gesichert wie beim 6502'),
+    ManualText(
+      'GlassBox folgt der Konvention des **6502**, der CPU von Apple II und '
+      'Commodore 64: Bei einem Interrupt sichert die Hardware den '
+      'Programmzähler **und die Flags**. Zuerst kommt PC auf den Stapel, '
+      'dann das Flag-Byte; `RTI` holt sie in umgekehrter Reihenfolge '
+      'zurück. Im Flag-Byte steht C in Bit 0, Z in Bit 1 und I in Bit 2, '
+      'wie beim 6502. Ein Unterschied: Bei GlassBox heißt I = 1 Interrupts '
+      '**erlaubt**, beim 6502 gesperrt.',
+    ),
+    ManualText(
+      'Warum die Flags? Ein Interrupt kann zwischen ein `CMP` und das `JZ` '
+      'fallen, das sein Ergebnis liest. Die Routine ändert Z mit ihrem '
+      'eigenen `ADI` oder `CMP`; ohne gesicherte Flags entschiede das `JZ` '
+      'nach dem Ergebnis der Routine. A und B werden nicht gesichert: Eine '
+      'Routine, die sie benutzt, sichert sie zuerst (`STA` oder `PUSH`) und '
+      'stellt sie vor `RTI` wieder her. Der Z80 sichert nur PC und '
+      'überlässt die Flags der Routine.',
+    ),
+    ManualCode(
+      '; Every 40 cycles the timer calls\n'
+      '; tick; the main loop counts on\n'
+      'start:  LDA delay\n'
+      '        STT           ; timer = 40\n'
+      '        EI            ; I = 1\n'
+      'main:   LDA work\n'
+      '        ADI 1\n'
+      '        STA work\n'
+      '        JMP main\n'
+      '        .org 0x10     ; timer handler\n'
+      'tick:   STA saveA     ; save A\n'
+      '        LDA ticks\n'
+      '        ADI 1\n'
+      '        STA ticks\n'
+      '        OUT\n'
+      '        LDA delay\n'
+      '        STT           ; again in 40\n'
+      '        LDA saveA     ; restore A\n'
+      '        RTI           ; flags, then PC\n'
+      'delay:  .db 40\n'
+      'ticks:  .db 0\n'
+      'work:   .db 0\n'
+      'saveA:  .db 0',
+    ),
+    ManualText(
+      'In der Ansicht Detailliert zeigt der Mikrocode die Schritte von INT '
+      'und, mit Interrupts, die Zeilen T6 und T7, die `RTI` braucht. Das '
+      'FLAGS-Feld zeigt I und den Interrupt-Zustand: keine Anforderung, '
+      'eine Anforderung, die auf I = 1 wartet, der nächste Interrupt oder '
+      'der laufende INT-Schritt.',
+    ),
+  ]),
+
   ManualChapter('Beispielprogramme', [
     ManualText(
       'Im Bereich Programm auf **Beispielprogramme** klicken. Beim Öffnen '
@@ -471,6 +612,11 @@ const List<ManualChapter> manualDe = [
               'genutzt wird, für `PUSH`, `POP`, `CALL`.',
         ],
         ['Port', 'Eine nummerierte Verbindung zu einem Gerät.'],
+        [
+          'Interrupt',
+          'Eine Anforderung, bei der die CPU zwischen zwei Befehlen eine '
+              'Routine ausführt und dann dorthin zurückkehrt, wo sie war.',
+        ],
       ],
     ),
   ]),

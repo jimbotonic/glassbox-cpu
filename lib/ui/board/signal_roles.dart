@@ -38,6 +38,8 @@ const List<SignalGroup> _allGroups = [
     ControlWord.so,
     ControlWord.dout,
     ControlWord.to,
+    ControlWord.fo,
+    ControlWord.vo,
   ]),
   SignalGroup(SignalGroupKind.read, BusRole.read, [
     ControlWord.mi,
@@ -50,6 +52,7 @@ const List<SignalGroup> _allGroups = [
     ControlWord.pi,
     ControlWord.di,
     ControlWord.ti,
+    ControlWord.fb,
   ]),
   SignalGroup(SignalGroupKind.counters, BusRole.count, [
     ControlWord.ce,
@@ -65,12 +68,17 @@ const List<SignalGroup> _allGroups = [
     ControlWord.sr,
     ControlWord.fi,
   ]),
-  SignalGroup(SignalGroupKind.control, BusRole.count, [ControlWord.hlt]),
+  SignalGroup(SignalGroupKind.control, BusRole.count, [
+    ControlWord.hlt,
+    ControlWord.ie,
+    ControlWord.id,
+  ]),
 ];
 
-/// The groups, keeping only the signals wired up in [mode].
-List<SignalGroup> signalGroups(CpuMode mode) {
-  final wired = ControlWord.forMode(mode).toSet();
+/// The groups, keeping only the signals wired up in [mode], with or
+/// without [interrupts].
+List<SignalGroup> signalGroups(CpuMode mode, {bool interrupts = false}) {
+  final wired = ControlWord.forMode(mode, interrupts: interrupts).toSet();
   return [
     for (final g in _allGroups)
       SignalGroup(g.kind, g.role, g.signals.where(wired.contains).toList()),
@@ -108,6 +116,10 @@ String wordNote(int word) {
       ? t.noteDevice
       : on(ControlWord.to)
       ? 'TIMER'
+      : on(ControlWord.fo)
+      ? 'FLAGS'
+      : on(ControlWord.vo)
+      ? t.noteVector
       : null;
   final readers = [
     if (on(ControlWord.mi)) 'MAR',
@@ -120,6 +132,7 @@ String wordNote(int word) {
     if (on(ControlWord.pi)) 'PORT',
     if (on(ControlWord.di)) t.noteDevice,
     if (on(ControlWord.ti)) 'TIMER',
+    if (on(ControlWord.fb)) 'FLAGS',
   ];
   return [
     if (source != null)
@@ -129,5 +142,7 @@ String wordNote(int word) {
     if (on(ControlWord.spDec)) 'SP − 1',
     if (on(ControlWord.fi)) t.noteFlags,
     if (on(ControlWord.hlt)) t.noteHalt,
+    if (on(ControlWord.ie)) 'I = 1',
+    if (on(ControlWord.id)) 'I = 0',
   ].join(', ');
 }

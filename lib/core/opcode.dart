@@ -118,7 +118,11 @@ enum Opcode {
   inPort('IN', usage: 'IN port', extended: 0x19, operand: OperandKind.port),
   // The timer: A starts or reloads it, or A reads it.
   stt('STT', usage: 'STT', extended: 0x31),
-  ldt('LDT', usage: 'LDT', extended: 0x32);
+  ldt('LDT', usage: 'LDT', extended: 0x32),
+  // Interrupts: only with the Interrupts switch on.
+  ei('EI', usage: 'EI', extended: 0x33),
+  di('DI', usage: 'DI', extended: 0x34),
+  rti('RTI', usage: 'RTI', extended: 0x35);
 
   final String mnemonic;
   final String usage;
@@ -146,6 +150,9 @@ enum Opcode {
       operand == OperandKind.address ||
       operand == OperandKind.immediate ||
       operand == OperandKind.port;
+
+  /// Whether the instruction exists only with the Interrupts switch on.
+  bool get needsInterrupts => this == ei || this == di || this == rti;
 
   bool isAvailableIn(CpuMode mode) =>
       mode == CpuMode.extended || classic != null;

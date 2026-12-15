@@ -6,6 +6,9 @@ import '../../l10n/board_strings.dart';
 /// Reading [port] returns the ASCII code of the last key pressed, then
 /// forgets it, so each press is read once; with no key waiting it returns
 /// 0. ASCII codes can go straight to the LCD's data port.
+///
+/// Writing 1 to [port] makes the keypad ask for an interrupt while a key
+/// waits; writing 0 stops it. The request goes when `IN` reads the key.
 class Keypad extends IoDevice {
   Keypad({required this.port});
 
@@ -22,6 +25,13 @@ class Keypad extends IoDevice {
   /// ASCII code of the key waiting to be read, or null.
   int? get pending => _pending;
   int? _pending;
+
+  /// Whether a waiting key asks for an interrupt (`OUT 5` with 1).
+  bool get interruptEnabled => _interruptEnabled;
+  bool _interruptEnabled = false;
+
+  @override
+  bool get interruptRequest => _interruptEnabled && _pending != null;
 
   @override
   String get name => tBoard.keypad;
@@ -40,7 +50,7 @@ class Keypad extends IoDevice {
   }
 
   @override
-  void write(int port, int value) {} // input only
+  void write(int port, int value) => _interruptEnabled = value != 0;
 
   @override
   int read(int port) {
@@ -53,11 +63,18 @@ class Keypad extends IoDevice {
   int peek(int port) => _pending ?? 0;
 
   @override
-  void reset() => _pending = null;
+  void reset() {
+    _pending = null;
+    _interruptEnabled = false;
+  }
 
   @override
-  Object? save() => _pending;
+  Object? save() => (_pending, _interruptEnabled);
 
   @override
-  void restore(Object? state) => _pending = state as int?;
+  void restore(Object? state) {
+    final (pending, enabled) = state! as (int?, bool);
+    _pending = pending;
+    _interruptEnabled = enabled;
+  }
 }

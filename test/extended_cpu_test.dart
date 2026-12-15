@@ -53,12 +53,15 @@ void main() {
       expect(cpu.ram.length, 16);
     });
 
-    test('Extended has 31 instructions, Classic 11', () {
-      expect(Opcode.forMode(extended), hasLength(31));
-      expect(Opcode.forMode(CpuMode.classic), hasLength(11));
-      final codes = Opcode.values.map((op) => op.extended).toSet();
-      expect(codes, hasLength(Opcode.values.length), reason: 'unique codes');
-    });
+    test(
+      'Extended has 34 instructions (31 without interrupts), Classic 11',
+      () {
+        expect(Opcode.forMode(extended), hasLength(34));
+        expect(Opcode.forMode(CpuMode.classic), hasLength(11));
+        final codes = Opcode.values.map((op) => op.extended).toSet();
+        expect(codes, hasLength(Opcode.values.length), reason: 'unique codes');
+      },
+    );
 
     test('Classic microcode never uses Extended-only signals', () {
       final classicMask = ControlWord.classic.fold(0, (m, w) => m | w.hex);
@@ -177,7 +180,12 @@ void main() {
           for (final z in [false, true]) {
             expect(
               Microcode.stepCount(op, mode: extended, carry: c, zero: z),
-              lessThanOrEqualTo(Microcode.maxStepCount(extended)),
+              lessThanOrEqualTo(
+                Microcode.maxStepCount(
+                  extended,
+                  interrupts: op.needsInterrupts,
+                ),
+              ),
             );
           }
         }

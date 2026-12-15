@@ -176,6 +176,30 @@ class InstructionSetDialog extends StatelessWidget {
             exampleCode: 'LDT',
           ),
         ]),
+        const SizedBox(height: 16),
+        _buildInstructionCategory(t.catExtIrq, const [
+          _InstructionInfo(
+            IsaCard.ei,
+            mnemonic: 'EI',
+            hex: '0x33',
+            usage: 'EI',
+            exampleCode: 'EI',
+          ),
+          _InstructionInfo(
+            IsaCard.di,
+            mnemonic: 'DI',
+            hex: '0x34',
+            usage: 'DI',
+            exampleCode: 'DI',
+          ),
+          _InstructionInfo(
+            IsaCard.rti,
+            mnemonic: 'RTI',
+            hex: '0x35',
+            usage: 'RTI',
+            exampleCode: 'RTI',
+          ),
+        ]),
       ],
     );
   }

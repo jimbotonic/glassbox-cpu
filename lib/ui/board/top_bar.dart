@@ -39,6 +39,10 @@ class TopBar extends StatelessWidget {
   final int instructions;
   final double elapsed;
 
+  /// The Interrupts switch, shown in Extended only.
+  final bool interrupts;
+  final ValueChanged<bool> onInterruptsChanged;
+
   const TopBar({
     super.key,
     required this.mode,
@@ -62,6 +66,8 @@ class TopBar extends StatelessWidget {
     required this.cycles,
     required this.instructions,
     required this.elapsed,
+    required this.interrupts,
+    required this.onInterruptsChanged,
   });
 
   /// Selectable clock speeds in Hz, on a 1-2-5 log scale.
@@ -156,6 +162,30 @@ class TopBar extends StatelessWidget {
         selectedText: Glass.driveChip,
       ),
     ),
+    if (mode == CpuMode.extended) ...[
+      SizedBox(width: compact ? 8 : 12),
+      Tooltip(
+        message: t.interruptsTooltip,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(compact ? 'INT' : t.interrupts, style: Glass.note),
+            const SizedBox(width: 6),
+            GlassSegmented<bool>(
+              semanticLabel: t.interrupts,
+              options: [
+                (false, t.interruptsOff, null),
+                (true, t.interruptsOn, null),
+              ],
+              value: interrupts,
+              onChanged: onInterruptsChanged,
+              selectedFill: const Color(0xFF3A2A12),
+              selectedText: Glass.count,
+            ),
+          ],
+        ),
+      ),
+    ],
     SizedBox(width: compact ? 8 : 12),
     GlassSegmented<bool>(
       semanticLabel: t.view,

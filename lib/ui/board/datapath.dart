@@ -5,8 +5,10 @@ import '../../core/control_word.dart';
 import '../../core/cpu.dart';
 import '../../core/cpu_mode.dart';
 import '../../core/disassembler.dart';
+import '../../core/microcode.dart';
 import '../../core/opcode.dart';
 import '../../core/step_info.dart';
+import '../../l10n/app_strings.dart';
 import '../../l10n/board_strings.dart';
 import '../theme/glass.dart';
 import 'glass_widgets.dart';
@@ -184,6 +186,11 @@ class Datapath extends StatelessWidget {
 
     final aluRole = _role(ControlWord.so, null);
     final fiActive = info.step != null && _on(ControlWord.fi);
+    // The FLAGS box drives the bus with the flags byte (FO) or the
+    // interrupt vector (VO), and reads it back in RTI (FB).
+    final flagsRole = info.step != null && _on(ControlWord.vo)
+        ? BusRole.drive
+        : _role(ControlWord.fo, ControlWord.fb, ControlWord.fi);
 
     final right = <Widget>[
       _Module(
@@ -214,7 +221,7 @@ class Datapath extends StatelessWidget {
           ),
           _FlagsWire(active: fiActive),
           Expanded(
-            child: _Flags(cpu: cpu, latched: fiActive),
+            child: _Flags(cpu: cpu, role: flagsRole),
           ),
         ],
       ),
@@ -598,44 +605,76 @@ class _FlagsWire extends StatelessWidget {
 
 class _Flags extends StatelessWidget {
   final Cpu cpu;
-  final bool latched;
 
-  const _Flags({required this.cpu, required this.latched});
+  /// Drive (FO, VO), read (FB), count when latched from the ALU (FI).
+  final BusRole role;
+
+  const _Flags({required this.cpu, required this.role});
+
+  /// The interrupt state, with interrupts on: the sequence running, the
+  /// request that goes next, a request I blocks, or none.
+  static String _interruptStatus(Cpu cpu) {
+    final t = tBoard;
+    String name(InterruptSource s) => tApp.interruptSource(s);
+    final running = cpu.executedInterrupt;
+    final step = cpu.executedStep;
+    if (running != null && step != null) {
+      return t.irqRunning(name(running), step + 1, Microcode.interrupt.length);
+    }
+    final pending = cpu.pendingInterrupt;
+    if (pending != null) {
+      return t.irqPending(name(pending), cpu.mode.hexAddress(pending.vector));
+    }
+    final asking = cpu.timerRequest
+        ? InterruptSource.timer
+        : cpu.io.interruptRequest
+        ? InterruptSource.keypad
+        : null;
+    if (asking != null) return t.irqBlocked(name(asking));
+    return t.irqNone;
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = tBoard;
+    // With interrupts, three chips share the row: letter and value only,
+    // the name in a tooltip.
+    final named = !cpu.interrupts;
     Widget flag(String letter, bool set, String name) => Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        decoration: BoxDecoration(
-          color: set ? const Color(0xFF2A1414) : Glass.ground,
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: set ? Glass.led : Glass.border),
-        ),
-        // One line whatever the language: a long flag name shrinks.
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: '$letter ${set ? 1 : 0}',
-                  style: const TextStyle(
-                    fontFamily: Glass.mono,
-                    fontWeight: FontWeight.w700,
-                    color: Glass.text,
+      child: Tooltip(
+        message: name,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          decoration: BoxDecoration(
+            color: set ? const Color(0xFF2A1414) : Glass.ground,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: set ? Glass.led : Glass.border),
+          ),
+          // One line whatever the language: a long flag name shrinks.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '$letter ${set ? 1 : 0}',
+                    style: const TextStyle(
+                      fontFamily: Glass.mono,
+                      fontWeight: FontWeight.w700,
+                      color: Glass.text,
+                    ),
                   ),
-                ),
-                TextSpan(
-                  text: '  $name',
-                  style: const TextStyle(color: Glass.muted),
-                ),
-              ],
+                  if (named)
+                    TextSpan(
+                      text: '  $name',
+                      style: const TextStyle(color: Glass.muted),
+                    ),
+                ],
+              ),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              style: const TextStyle(fontSize: 12),
             ),
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            style: const TextStyle(fontSize: 12),
           ),
         ),
       ),
@@ -645,7 +684,12 @@ class _Flags extends StatelessWidget {
       padding: const EdgeInsets.only(left: 28),
       child: GlassPanel(
         padding: const EdgeInsets.fromLTRB(14, 7, 14, 8),
-        borderColor: latched ? Glass.count : null,
+        borderColor: switch (role) {
+          BusRole.drive => Glass.drive,
+          BusRole.read => Glass.read,
+          BusRole.count => Glass.count,
+          BusRole.idle => null,
+        },
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisAlignment: MainAxisAlignment.center,
@@ -657,6 +701,10 @@ class _Flags extends StatelessWidget {
                 flag('C', cpu.carryFlag, t.carry),
                 const SizedBox(width: 8),
                 flag('Z', cpu.zeroFlag, t.zero),
+                if (cpu.interrupts) ...[
+                  const SizedBox(width: 8),
+                  flag('I', cpu.interruptFlag, t.interruptFlag),
+                ],
               ],
             ),
             const SizedBox(height: 5),
@@ -665,22 +713,20 @@ class _Flags extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    t.flagsDecide(
-                      cpu.mode == CpuMode.classic
-                          ? 'JC, JZ'
-                          : 'JC, JZ, JNC, JNZ',
-                    ),
+                    cpu.interrupts
+                        ? _interruptStatus(cpu)
+                        : t.flagsDecide(
+                            cpu.mode == CpuMode.classic
+                                ? 'JC, JZ'
+                                : 'JC, JZ, JNC, JNZ',
+                          ),
                     style: const TextStyle(fontSize: 11, color: Glass.muted),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 const SizedBox(width: 8),
-                RoleLabel(
-                  role: latched ? BusRole.count : BusRole.idle,
-                  idle: t.kept,
-                  countText: t.latched,
-                ),
+                RoleLabel(role: role, idle: t.kept, countText: t.latched),
               ],
             ),
           ],

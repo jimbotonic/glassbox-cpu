@@ -38,6 +38,13 @@ class ProgramEditor extends StatefulWidget {
   /// opened.
   final ValueChanged<CpuMode>? onModeChanged;
 
+  /// Whether the CPU has interrupts: without them, EI, DI and RTI are
+  /// assembler errors.
+  final bool interrupts;
+
+  /// Asked to switch interrupts on, when a built-in program needs them.
+  final ValueChanged<bool>? onInterruptsChanged;
+
   const ProgramEditor({
     super.key,
     required this.onAssemble,
@@ -47,6 +54,8 @@ class ProgramEditor extends StatefulWidget {
     this.onCursorAddressChanged,
     this.mode = CpuMode.classic,
     this.onModeChanged,
+    this.interrupts = false,
+    this.onInterruptsChanged,
   });
 
   @override
@@ -336,6 +345,7 @@ class _ProgramEditorState extends State<ProgramEditor> {
     try {
       final assembly = Assembler(
         mode: widget.mode,
+        interrupts: widget.interrupts,
       ).assembleWithSourceMap(_editorController.text);
       final program = assembly.machineCode;
       setState(() {
@@ -373,6 +383,9 @@ class _ProgramEditorState extends State<ProgramEditor> {
         onProgramSelected: (program) {
           if (program.mode != widget.mode) {
             widget.onModeChanged?.call(program.mode);
+          }
+          if (program.interrupts && !widget.interrupts) {
+            widget.onInterruptsChanged?.call(true);
           }
           setState(() {
             isAssembled = false;

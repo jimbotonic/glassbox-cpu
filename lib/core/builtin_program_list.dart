@@ -8,6 +8,7 @@ enum BuiltinProgramCategory {
   patterns,
   extended,
   devices,
+  timer,
   algorithms,
   projects;
 
@@ -46,6 +47,9 @@ enum BuiltinProgramId {
   codeLock,
   guessNumber,
   lunarLanding,
+  timerPolling,
+  timerTicker,
+  keypadInterrupt,
 }
 
 class BuiltinProgram {
@@ -56,11 +60,16 @@ class BuiltinProgram {
   /// Machine the program is written for; opening it switches to it.
   final CpuMode mode;
 
+  /// Whether the program needs the Interrupts switch; opening it turns
+  /// interrupts on.
+  final bool interrupts;
+
   const BuiltinProgram({
     required this.id,
     required this.code,
     required this.category,
     this.mode = CpuMode.classic,
+    this.interrupts = false,
   });
 
   /// Name in the current language.
@@ -573,6 +582,97 @@ wait:   IN  KEYPAD    ; key or 0
         JMP wait
 
 zero:   .db 0''',
+    ),
+  ];
+
+  /// The timer, polled with LDT, then driving interrupts (Extended).
+  static const List<BuiltinProgram> timerPrograms = [
+    BuiltinProgram(
+      id: BuiltinProgramId.timerPolling,
+      category: BuiltinProgramCategory.timer,
+      mode: CpuMode.extended,
+      code: '''; Count to 5, one step every
+; 20 cycles, by polling the timer
+loop:   LDI 20
+        STT           ; timer = 20
+wait:   LDT           ; A = timer
+        CMP zero      ; LDT keeps the flags
+        JNZ wait
+        LDA n
+        ADI 1
+        STA n
+        OUT
+        CMP five
+        JNZ loop
+        HLT
+n:      .db 0
+zero:   .db 0
+five:   .db 5''',
+    ),
+    BuiltinProgram(
+      id: BuiltinProgramId.timerTicker,
+      category: BuiltinProgramCategory.timer,
+      mode: CpuMode.extended,
+      interrupts: true,
+      code: '''; Every 40 cycles the timer calls
+; tick; the main loop counts on
+start:  LDA delay
+        STT           ; timer = 40
+        EI            ; I = 1
+main:   LDA work
+        ADI 1
+        STA work
+        JMP main
+        .org 0x10     ; timer handler
+tick:   STA saveA     ; save A
+        LDA ticks
+        ADI 1
+        STA ticks
+        OUT
+        LDA delay
+        STT           ; again in 40
+        LDA saveA     ; restore A
+        RTI           ; flags, then PC
+delay:  .db 40
+ticks:  .db 0
+work:   .db 0
+saveA:  .db 0''',
+    ),
+    BuiltinProgram(
+      id: BuiltinProgramId.keypadInterrupt,
+      category: BuiltinProgramCategory.timer,
+      mode: CpuMode.extended,
+      interrupts: true,
+      code: '''; The main loop counts; a key
+; press calls the handler at
+; 0x14, which writes the key on
+; the LCD
+.equ LCD_CMD 1
+.equ LCD_DATA 2
+.equ KEYPAD 5
+        JMP start     ; over the vectors
+        .org 0x14     ; keypad handler
+key:    STA saveA     ; save A
+        IN  KEYPAD    ; ends the request
+        OUT LCD_DATA
+        LDA saveA     ; restore A
+        RTI
+start:  LDI 0x38      ; 8-bit bus, 2 lines
+        OUT LCD_CMD
+        LDI 0x0E      ; display on, cursor
+        OUT LCD_CMD
+        LDI 0x01      ; clear
+        OUT LCD_CMD
+        LDI 1         ; keypad interrupts
+        OUT KEYPAD
+        EI
+main:   LDA work      ; busy with other
+        ADI 1         ; work meanwhile
+        STA work
+        OUT
+        JMP main
+work:   .db 0
+saveA:  .db 0''',
     ),
   ];
 
@@ -1190,6 +1290,7 @@ zero:   .db 0''',
     ...patternsPrograms,
     ...extendedPrograms,
     ...devicePrograms,
+    ...timerPrograms,
     ...algorithmPrograms,
     ...projectPrograms,
   ];

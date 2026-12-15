@@ -1,8 +1,23 @@
+import '../core/cpu.dart' show InterruptSource;
 import 'l10n.dart';
 
 /// Text of the app frame (top bar, narration strip, About dialog, small
 /// window screen) and of the step narration, CPU modes and microcode panel.
 abstract class AppStrings {
+  // Interrupts
+  String get interrupts; // 'Interrupts' (top bar switch)
+  String get interruptsOff;
+  String get interruptsOn;
+  String get interruptsTooltip;
+  String interruptSource(InterruptSource source); // 'timer'
+  String interruptPurpose(String source); // 'interrupt (timer)'
+  String vectorLabel(String source); // 'vector (timer)'
+  String get interruptsAllowed;
+  String get interruptsBlocked;
+  String flagsRestored(int c, int z, int i);
+  String nextInterrupt(String source, String vector);
+  String get noteVector;
+
   // Window too small.
   String get windowTooSmallTitle; // 'WINDOW TOO SMALL'
   String get windowTooSmallBody;
@@ -98,6 +113,38 @@ abstract class AppStrings {
 AppStrings get tApp => L10n.pick(const _En(), const _Fr(), const _De());
 
 class _En implements AppStrings {
+  @override
+  String get interrupts => 'Interrupts';
+  @override
+  String get interruptsOff => 'Off';
+  @override
+  String get interruptsOn => 'On';
+  @override
+  String get interruptsTooltip =>
+      'Interrupts (Extended): On adds EI, DI and RTI, the I flag, and the '
+      'interrupt sequence that calls a handler at 0x10 (timer) or 0x14 '
+      '(keypad). Switching restarts the program.';
+  @override
+  String interruptSource(InterruptSource source) => switch (source) {
+    InterruptSource.timer => 'timer',
+    InterruptSource.keypad => 'keypad',
+  };
+  @override
+  String interruptPurpose(String source) => 'interrupt ($source)';
+  @override
+  String vectorLabel(String source) => 'vector ($source)';
+  @override
+  String get interruptsAllowed => 'I = 1: interrupts allowed';
+  @override
+  String get interruptsBlocked => 'I = 0: interrupts blocked';
+  @override
+  String flagsRestored(int c, int z, int i) =>
+      'flags back: C = $c, Z = $z, I = $i';
+  @override
+  String nextInterrupt(String source, String vector) =>
+      'Next: interrupt ($source) instead of the fetch, handler at $vector';
+  @override
+  String get noteVector => 'vector';
   const _En();
 
   @override
@@ -120,7 +167,7 @@ class _En implements AppStrings {
   @override
   String get extendedDescription =>
       '256 bytes of RAM, 8-bit operands, stack, I/O ports, timer, '
-      '31 instructions';
+      '31 instructions (34 with interrupts)';
   @override
   String get bytesUnit => 'B';
 
@@ -276,6 +323,39 @@ class _En implements AppStrings {
 }
 
 class _Fr implements AppStrings {
+  @override
+  String get interrupts => 'Interruptions';
+  @override
+  String get interruptsOff => 'Non';
+  @override
+  String get interruptsOn => 'Oui';
+  @override
+  String get interruptsTooltip =>
+      'Interruptions (Étendu) : Oui ajoute EI, DI et RTI, l’indicateur I, '
+      'et la séquence d’interruption qui appelle une routine en 0x10 '
+      '(minuterie) ou 0x14 (clavier). Changer redémarre le programme.';
+  @override
+  String interruptSource(InterruptSource source) => switch (source) {
+    InterruptSource.timer => 'minuterie',
+    InterruptSource.keypad => 'clavier',
+  };
+  @override
+  String interruptPurpose(String source) => 'interruption ($source)';
+  @override
+  String vectorLabel(String source) => 'vecteur ($source)';
+  @override
+  String get interruptsAllowed => 'I = 1 : interruptions autorisées';
+  @override
+  String get interruptsBlocked => 'I = 0 : interruptions bloquées';
+  @override
+  String flagsRestored(int c, int z, int i) =>
+      'indicateurs rétablis : C = $c, Z = $z, I = $i';
+  @override
+  String nextInterrupt(String source, String vector) =>
+      'Suivant : interruption ($source) au lieu de la lecture, routine '
+      'en $vector';
+  @override
+  String get noteVector => 'vecteur';
   const _Fr();
 
   @override
@@ -298,7 +378,7 @@ class _Fr implements AppStrings {
   @override
   String get extendedDescription =>
       '256 octets de RAM, opérandes de 8 bits, pile, ports d’E/S, '
-      'minuterie, 31 instructions';
+      'minuterie, 31 instructions (34 avec interruptions)';
   @override
   String get bytesUnit => 'o';
 
@@ -456,6 +536,39 @@ class _Fr implements AppStrings {
 }
 
 class _De implements AppStrings {
+  @override
+  String get interrupts => 'Interrupts';
+  @override
+  String get interruptsOff => 'Aus';
+  @override
+  String get interruptsOn => 'An';
+  @override
+  String get interruptsTooltip =>
+      'Interrupts (Erweitert): An fügt EI, DI und RTI hinzu, das I-Flag '
+      'und die Interrupt-Folge, die eine Routine bei 0x10 (Timer) oder '
+      '0x14 (Tastatur) aufruft. Umschalten startet das Programm neu.';
+  @override
+  String interruptSource(InterruptSource source) => switch (source) {
+    InterruptSource.timer => 'Timer',
+    InterruptSource.keypad => 'Tastatur',
+  };
+  @override
+  String interruptPurpose(String source) => 'Interrupt ($source)';
+  @override
+  String vectorLabel(String source) => 'Vektor ($source)';
+  @override
+  String get interruptsAllowed => 'I = 1: Interrupts erlaubt';
+  @override
+  String get interruptsBlocked => 'I = 0: Interrupts gesperrt';
+  @override
+  String flagsRestored(int c, int z, int i) =>
+      'Flags zurück: C = $c, Z = $z, I = $i';
+  @override
+  String nextInterrupt(String source, String vector) =>
+      'Als Nächstes: Interrupt ($source) statt des Holens, Routine bei '
+      '$vector';
+  @override
+  String get noteVector => 'Vektor';
   const _De();
 
   @override
@@ -477,7 +590,7 @@ class _De implements AppStrings {
   @override
   String get extendedDescription =>
       '256 Byte RAM, 8-Bit-Operanden, Stapel, E/A-Ports, Timer, '
-      '31 Befehle';
+      '31 Befehle (34 mit Interrupts)';
   @override
   String get bytesUnit => 'B';
 

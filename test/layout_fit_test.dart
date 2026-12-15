@@ -79,6 +79,15 @@ void main() {
                 expect(_centreScroll(t), 0, reason: '$view, $mode');
               }
             }
+            // Extended with interrupts: T6-T7 and the I flag.
+            await t.tap(shown(find.text(a.interruptsOn)));
+            await t.pumpAndSettle();
+            expect(overflows, isEmpty, reason: '$view, interrupts');
+            if (whole) {
+              expect(_centreScroll(t), 0, reason: '$view, interrupts');
+            }
+            await t.tap(shown(find.text(a.interruptsOff)));
+            await t.pumpAndSettle();
           }
         },
       );

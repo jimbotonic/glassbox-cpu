@@ -32,6 +32,13 @@ class NarrationStrip extends StatelessWidget {
     final t = tApp;
     if (cpu.halted) return t.haltedNext;
     final mode = cpu.mode;
+    final interrupt = cpu.atInstructionStart ? cpu.pendingInterrupt : null;
+    if (interrupt != null) {
+      return t.nextInterrupt(
+        t.interruptSource(interrupt),
+        mode.hexAddress(interrupt.vector),
+      );
+    }
     if (cpu.atInstructionStart) {
       final pc = cpu.programCounter;
       final opcode = Opcode.decode(cpu.ram[pc], mode);
@@ -56,7 +63,7 @@ class NarrationStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = tApp;
     final active = [
-      for (final s in ControlWord.forMode(cpu.mode))
+      for (final s in ControlWord.forMode(cpu.mode, interrupts: cpu.interrupts))
         if (s.isActive(info.controlWord)) s,
     ];
     final value = info.busValue;

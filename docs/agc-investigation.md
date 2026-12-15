@@ -159,10 +159,14 @@ One datapath row is about 94 px (Classic → Extended adds one: I/O PORT). One m
 | --- | --- | --- |
 | D21 | **Panels keep their order.** Left: PC, MAR, RAM, Instruction, Stack pointer, TIMER. Right: A, B, ALU + FLAGS, OUTPUT REGISTER, I/O PORT. A switch or mode adds panels; it never reorders them. | Students find each register where they left it. Fixed on the canvas's interrupt board, where TIMER had moved above Stack pointer. |
 | D22 | **Both columns stay aligned**, row for row, in every mode. | Asked for, and it reads better. The app needs a grid for it: today each column is a separate stack (`lib/ui/board/datapath.dart`), so rows only line up when panels have equal heights. |
-| D23 (proposed) | **No separate INTERRUPT panel: its state goes in the FLAGS box.** Next to C, Z and I it shows the pending request with its source (◂ timer, ◂ keypad), the vector, and "INT T3 of 5" while the sequence runs. | I is already a flag there, and this keeps 6 rows on each side: aligned columns with no extra height. The canvas draws a separate panel; to redraw if accepted. |
-| D24 (proposed) | **The microcode table shows T6–T7 only when Interrupts is On.** | Only `RTI` needs them. Without interrupts, the board stays exactly as tall as today. |
+| D23 | **No separate INTERRUPT panel: its state goes in the FLAGS box.** Next to C, Z and I it shows the pending request with its source (◂ timer, ◂ keypad), the vector, and "INT T3 of 5" while the sequence runs. | Built (Dec 15). I is already a flag there, and this keeps 6 rows on each side: aligned columns with no extra height. The canvas draws a separate panel; to redraw if accepted. The I chip and the state share the box's existing status line, so it is no taller. |
+| D24 | **The microcode table shows T6–T7 only when Interrupts is On.** | Built (Dec 15). Only `RTI` needs them. Without interrupts, the board stays exactly as tall as today. With eight rows, each row loses 1 px of padding, so Detailed view still shows whole at 1911 × 925 (it scrolled 11 px). |
 | D25 | **TIMER is row 6, under Stack pointer, in every Extended board**, interrupts on or off. | Built (Dec 15). Extended only adds rows at the bottom of a column, so the first five panels stay where students know them. An earlier draft moved TIMER up a row when interrupts were on: set aside, panels never move. |
 | D26 | **In Extended, the display heads the I/O devices column.** Classic keeps it under the left column, with its red wire. | Built (Dec 15). On `main` the display sat under Stack pointer, so TIMER cost a row: Detailed view scrolled by 50 px at 1911 × 925. With the display beside, both datapath columns have six aligned rows (D22) and the board shows whole again. The display is port 0, so it belongs with the devices. |
+| D27 | **Switch off = no interrupt hardware.** `EI`, `DI` and `RTI` bytes in RAM (typed into a byte, say) run as `NOP`, and nothing interrupts. Switching keeps the program in RAM and restarts it; switching to Classic turns interrupts off; opening a built-in program that needs them turns them on. | Built (Dec 15). D11 makes them assembler errors, but RAM can still hold the bytes. Clearing RAM on every switch, as the mode switch does, would lose work for nothing: a program assembled without interrupts runs the same with them (D13). |
+| D28 | **Control words above bit 31 are built with `+` and read arithmetically** (`(word ~/ hex) % 2 == 1`). | Built (Dec 15). The interrupt signals take bits 30–34. On the web, Dart's `&` and `\|` keep only 32 bits, so `VO`, `IE` and `ID` would have vanished in the deployed app with every test passing on the desktop. A test checks every word is a sum of distinct signals. |
+| D29 | **With interrupts, the FLAGS chips show letter and value only** (`C 0`, `Z 0`, `I 1`), the name in a tooltip. Status texts are short: `◂ timer · INT next → 0x10`, `INT (timer) · step 4/5`. | Built (Dec 15). Three named chips next to "INDICATEURS" shrank until unreadable. |
+| D30 | **`.org` fills the gap with zeros, marked as data**, and a label on its line names the new address. `.org` cannot go back. | Built (Dec 15). Marked as data, the filler shows as bytes rather than a run of `NOP`s in the RAM panel. |
 
 #### To reduce the scrolling that already exists (proposed)
 
@@ -180,9 +184,11 @@ One datapath row is about 94 px (Classic → Extended adds one: I/O PORT). One m
 
 ### User manual
 
-The **?** button in the top bar opens the user manual in a modal window (`lib/ui/manual/`): 9 chapters, from getting started to a glossary. Its text is in `manual_content.dart`. It describes only what the app does today, so the **Timer and interrupts** chapter is written with the feature (build order, step 6). That chapter must cover the Interrupts switch, the new instructions, what the CPU saves and what the handler must save, the I flag reading the opposite way from the 6502's, and an example program.
+The **?** button in the top bar opens the user manual in a modal window (`lib/ui/manual/`): 10 chapters, from getting started to a glossary. Its text is in `manual_content.dart`. It describes only what the app does today, so the **Timer and interrupts** chapter (chapter 8) was written with the feature. It covers the Interrupts switch, the new instructions, what the CPU saves and what the handler must save, the I flag reading the opposite way from the 6502's, and an example program.
 
 ### Build order
+
+Steps 1–3 and 5–6 are built (Dec 15); step 4 except the grid; the DSKY and 1202 programs remain.
 
 1. Assembler: `.org`, plus `STT`, `LDT`, `EI`, `DI`, `RTI`, and the D11 errors when interrupts are off.
 2. CPU: timer register (D14), held requests, INT sequence, 8 steps, flags bus (D12). Tests: cycle counts unchanged (D13), the CMP/JZ case (D1), step-back over an interrupt (D19).

@@ -31,6 +31,9 @@ abstract class IoDevice {
   /// What [read] would return, without its side effects; for the UI.
   int peek(int port) => read(port);
 
+  /// Whether the device asks the CPU for an interrupt.
+  bool get interruptRequest => false;
+
   /// Back to the power-on state.
   void reset();
 
@@ -129,6 +132,9 @@ class IoPorts {
       listener(port, value);
     }
   }
+
+  /// Whether any device asks the CPU for an interrupt.
+  bool get interruptRequest => devices.any((d) => d.interruptRequest);
 
   /// Value the device at [port] drives onto the bus. An unconnected port
   /// drives nothing; it reads as 0 here.

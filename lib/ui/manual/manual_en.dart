@@ -73,14 +73,16 @@ const List<ManualChapter> manualEn = [
         [
           'Registers',
           'On each side of the bus: program counter, memory address, RAM, '
-              'instruction and, in Extended, stack pointer on the left; A, '
+              'instruction and, in Extended, stack pointer and timer on '
+              'the left; A, '
               'B, ALU with its flags, I/O port (Extended) and output '
               'register on the right.',
         ],
         [
           'Display',
-          'Under the left column: what the program shows with `OUT`. The '
-              'red wire comes from the output register.',
+          'What the program shows with `OUT`. In Classic, under the left '
+              'column, with a red wire from the output register; in '
+              'Extended, at the top of the I/O devices.',
         ],
         [
           'I/O devices',
@@ -144,6 +146,11 @@ const List<ManualChapter> manualEn = [
           'Counted since the last Reset. Elapsed is clock time: each cycle '
               'counts one clock period at the speed it ran at. Step back '
               'undoes them too.',
+        ],
+        [
+          'Interrupts Off / On',
+          'Extended only: fits the interrupt hardware (chapter 8). '
+              'Switching restarts the program.',
         ],
       ],
     ),
@@ -277,6 +284,8 @@ const List<ManualChapter> manualEn = [
         ['`CALL addr`  `RET`', 'Subroutines.'],
         ['`LDA [B]`', 'Load from the address held in B: arrays, strings.'],
         ['`OUT port`  `IN port`', 'Devices (chapter 7).'],
+        ['`STT`  `LDT`', 'The timer (chapter 8).'],
+        ['`EI`  `DI`  `RTI`', 'Interrupts, switch on (chapter 8).'],
       ],
     ),
     ManualHeading('Good to know'),
@@ -368,6 +377,136 @@ const List<ManualChapter> manualEn = [
     ),
   ]),
 
+  ManualChapter('Timer and interrupts', [
+    ManualText(
+      'The Extended CPU has a hardware **timer**, drawn under the stack '
+      'pointer. A program can wait for it by reading it, or, with the '
+      '**Interrupts** switch on, let it call a routine on its own.',
+    ),
+    ManualHeading('The timer'),
+    ManualTable(
+      ['Instruction', 'Use'],
+      [
+        [
+          '`STT`',
+          'Load the timer from A. It counts down one per clock cycle; 0 '
+              'stops it.',
+        ],
+        ['`LDT`', 'Copy the timer into A. The flags do not change.'],
+      ],
+    ),
+    ManualText(
+      'When the timer goes from 1 to 0 it raises a **request**, shown in '
+      'the TIMER panel; the next `STT` clears it. The timer counts cycles, '
+      'not seconds, so a program runs the same at every clock speed. '
+      'Without interrupts, the program **polls**: it reads the timer until '
+      'it is 0.',
+    ),
+    ManualCode(
+      '; Count to 5, one step every\n'
+      '; 20 cycles, by polling\n'
+      'loop:   LDI 20\n'
+      '        STT           ; timer = 20\n'
+      'wait:   LDT           ; A = timer\n'
+      '        CMP zero      ; LDT keeps the flags\n'
+      '        JNZ wait\n'
+      '        LDA n\n'
+      '        ADI 1\n'
+      '        STA n\n'
+      '        OUT\n'
+      '        CMP five\n'
+      '        JNZ loop\n'
+      '        HLT\n'
+      'n:      .db 0\n'
+      'zero:   .db 0\n'
+      'five:   .db 5',
+    ),
+    ManualHeading('Interrupts'),
+    ManualText(
+      'Switch **Interrupts** to **On** in the top bar (Extended only). The '
+      'CPU gets the **I** flag, three instructions, and the interrupt '
+      'sequence. Switched off, `EI`, `DI` and `RTI` are assembler errors. '
+      'Switching restarts the program.',
+    ),
+    ManualTable(
+      ['Instruction', 'Use'],
+      [
+        ['`EI`', 'I = 1: interrupts allowed.'],
+        ['`DI`', 'I = 0: interrupts blocked; requests wait.'],
+        [
+          '`RTI`',
+          'Return from a handler: the flags, then PC, back from the stack. '
+              '7 cycles.',
+        ],
+      ],
+    ),
+    ManualList([
+      'An interrupt is taken only **between two instructions**, and only '
+          'when I = 1. I is 0 after Reset: no program is interrupted before '
+          'its `EI`.',
+      'The **interrupt sequence** (INT) replaces the next fetch. In 5 '
+          'cycles it pushes PC, pushes the flags, sets I to 0 and jumps to '
+          'the handler. It is not counted as an instruction.',
+      'Two sources, each with its handler: the **timer** at 0x10, the '
+          '**keypad** at 0x14. When both ask, the timer goes first. Place a '
+          'handler with `.org 0x10`. With both handlers, the one at 0x10 '
+          'starts with a `JMP`: only 4 bytes separate them.',
+      'The keypad asks only after `OUT 5` with 1 (0 turns it off). Its '
+          'request ends when `IN 5` reads the key.',
+      'Interrupts do not nest: I stays 0 in the handler until `RTI` '
+          'brings it back.',
+    ]),
+    ManualHeading('Saved as on the 6502'),
+    ManualText(
+      'GlassBox follows the convention of the **6502**, the CPU of the '
+      'Apple II and the Commodore 64: on an interrupt, the hardware saves '
+      'the program counter **and the flags**. PC goes on the stack first, '
+      'then the flags byte; `RTI` takes them back in reverse order. The '
+      'flags byte has C in bit 0, Z in bit 1 and I in bit 2, as on the '
+      '6502. One difference: on GlassBox, I = 1 means interrupts are '
+      '**allowed**; on the 6502 it means blocked.',
+    ),
+    ManualText(
+      'Why the flags? An interrupt can come between a `CMP` and the `JZ` '
+      'that reads its result. The handler changes Z with its own `ADI` or '
+      '`CMP`; without the saved flags, the `JZ` would decide on the '
+      'handler\'s result. A and B are not saved: a handler that uses them '
+      'saves them first (`STA`, or `PUSH`) and restores them before `RTI`. '
+      'The Z80 saves only PC and leaves the flags to the handler.',
+    ),
+    ManualCode(
+      '; Every 40 cycles the timer calls\n'
+      '; tick; the main loop counts on\n'
+      'start:  LDA delay\n'
+      '        STT           ; timer = 40\n'
+      '        EI            ; I = 1\n'
+      'main:   LDA work\n'
+      '        ADI 1\n'
+      '        STA work\n'
+      '        JMP main\n'
+      '        .org 0x10     ; timer handler\n'
+      'tick:   STA saveA     ; save A\n'
+      '        LDA ticks\n'
+      '        ADI 1\n'
+      '        STA ticks\n'
+      '        OUT\n'
+      '        LDA delay\n'
+      '        STT           ; again in 40\n'
+      '        LDA saveA     ; restore A\n'
+      '        RTI           ; flags, then PC\n'
+      'delay:  .db 40\n'
+      'ticks:  .db 0\n'
+      'work:   .db 0\n'
+      'saveA:  .db 0',
+    ),
+    ManualText(
+      'In Detailed view, the microcode shows the steps of INT and, with '
+      'interrupts on, the rows T6 and T7 that `RTI` needs. The FLAGS box '
+      'shows I and the interrupt state: no request, a request waiting for '
+      'I = 1, the interrupt that comes next, or the INT step running.',
+    ),
+  ]),
+
   ManualChapter('Built-in programs', [
     ManualText(
       'Click **Built-in programs** in the Program panel. Opening one '
@@ -428,6 +567,11 @@ const List<ManualChapter> manualEn = [
         ],
         ['Stack', 'RAM used last-in first-out, for `PUSH`, `POP`, `CALL`.'],
         ['Port', 'A numbered connection to a device.'],
+        [
+          'Interrupt',
+          'A request that makes the CPU run a handler between two '
+              'instructions, then go back where it was.',
+        ],
       ],
     ),
   ]),

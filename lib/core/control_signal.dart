@@ -89,7 +89,24 @@ enum ControlSignal {
   to('TO'),
 
   // ? Timer In: the timer loads the bus and clears its request
-  ti('TI');
+  ti('TI'),
+
+  // Interrupts only, from here on.
+
+  // ? Flags Out: the flags byte (C, Z, I) drives the bus
+  fo('FO'),
+
+  // ? Flags from Bus: the flags byte loads the bus
+  fb('FB'),
+
+  // ? Vector Out: the address of the interrupt handler drives the bus
+  vo('VO'),
+
+  // ? Interrupts Enable: I = 1
+  ie('IE'),
+
+  // ? Interrupts Disable: I = 0
+  id('ID');
 
   final String mnemonic;
   const ControlSignal(this.mnemonic);

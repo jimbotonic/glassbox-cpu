@@ -127,6 +127,16 @@ class _CPUBoardState extends State<CPUBoard> {
     });
   }
 
+  /// Fits or removes the interrupt hardware. The program stays in RAM and
+  /// restarts.
+  void _onInterruptsChanged(bool on) {
+    if (on == cpu.interrupts) return;
+    setState(() {
+      _clearRun();
+      cpu.setInterrupts(on);
+    });
+  }
+
   void _onReset() {
     setState(() {
       _clearRun();
@@ -277,6 +287,7 @@ class _CPUBoardState extends State<CPUBoard> {
         },
         onReset: _onReset,
         onModeChanged: _onModeChanged,
+        onInterruptsChanged: _onInterruptsChanged,
         onDetailedViewChanged: (detailed) {
           setState(() => detailedView = detailed);
         },

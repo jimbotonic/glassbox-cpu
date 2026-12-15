@@ -185,7 +185,7 @@ void main() {
       expect(errorOf('LDA 16'), 'Line 1: Operand must be 0-15 (4-bit), got 16');
       expect(errorOf('LDA 1 2'), 'Line 1: Unexpected "2"');
       expect(errorOf('LDA 0xZ'), 'Line 1: Invalid operand "0xZ"');
-      expect(errorOf('.org 4'), 'Line 1: Unknown directive ".org"');
+      expect(errorOf('.align 4'), 'Line 1: Unknown directive ".align"');
       expect(errorOf('; nothing'), 'Program is empty');
       expect(
         errorOf('.db "${'x' * 17}"'),
