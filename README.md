@@ -197,9 +197,9 @@ one:   .db 1       ; Constant 1
 | Patterns       | Even Numbers, Multiples of 5, Alternating Pattern                                                 |
 | Extended CPU   | Countdown (immediates & JNZ), Hello (string with LDA [B]), Stack reverse (PUSH / POP), Multiply (CALL, shifts, AND), Bouncing bit (SHL / SHR) |
 | I/O devices    | LCD: Hello, world · LCD: custom character · LED matrix: smiley · Keypad echo                      |
-| Timer & interrupts | Timer: polling (LDT) · Timer interrupt (ticker) · Keypad interrupt                            |
+| Timer & interrupts | Timer: polling (LDT) · Timer interrupt (ticker) · Keypad interrupt · Reaction tester (buzzer) · Stopwatch (LCD) · Two tasks (scheduler) |
 | Algorithms     | Binary to decimal (LCD) · Caesar cipher (LCD) · Bubble sort (self-modifying)                      |
-| Games & projects | Code lock (keypad) · Guess the number (keypad) · Lunar landing (Apollo 11)                      |
+| Games & projects | Code lock (keypad) · Guess the number (keypad) · Lunar landing (Apollo 11) · Snake (LED matrix) · DSKY: VERB and NOUN (Apollo) · 1202 alarm (Apollo 11) |
 
 ## Real Hardware
 

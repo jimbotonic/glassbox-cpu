@@ -1,0 +1,352 @@
+import 'package:flutter_8_bit_cpu_simulator/core/assembler.dart';
+import 'package:flutter_8_bit_cpu_simulator/core/builtin_program_list.dart';
+import 'package:flutter_8_bit_cpu_simulator/core/cpu.dart';
+import 'package:flutter_8_bit_cpu_simulator/core/io/buzzer.dart';
+import 'package:flutter_8_bit_cpu_simulator/core/io/keypad.dart';
+import 'package:flutter_8_bit_cpu_simulator/core/io/led_matrix.dart';
+import 'package:flutter_8_bit_cpu_simulator/core/io/text_lcd.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// The real-time built-ins (timer and interrupts), played the way a
+/// student would: keys pressed, time let run, the devices read back.
+
+/// A program's machine code and a CPU running it, as the editor opens it.
+class _Run {
+  final AssemblyResult assembled;
+  final Cpu cpu;
+
+  /// Lowest stack pointer seen: the stack wrote down to [lowestSp] + 1.
+  int lowestSp = 0xFF;
+
+  _Run._(this.assembled, this.cpu) {
+    cpu.load(assembled.machineCode);
+  }
+
+  factory _Run(BuiltinProgramId id) {
+    final program = BuiltinProgramList.all.firstWhere((p) => p.id == id);
+    expect(program.interrupts, isTrue, reason: 'opening turns them on');
+    return _Run._(
+      Assembler(
+        mode: program.mode,
+        interrupts: true,
+      ).assembleWithSourceMap(program.code),
+      Cpu(mode: program.mode)..setInterrupts(true),
+    );
+  }
+
+  List<int> get code => assembled.machineCode;
+
+  void tick() {
+    cpu.tick();
+    if (cpu.stackPointer < lowestSp) lowestSp = cpu.stackPointer;
+  }
+
+  /// Runs [cycles] clock cycles, or until the CPU halts.
+  void run(int cycles) {
+    for (int i = 0; i < cycles && !cpu.halted; i++) {
+      tick();
+    }
+  }
+
+  /// Presses [key] and runs until the program has read it.
+  void press(String key) {
+    final keypad = cpu.io.device<Keypad>()!..press(key);
+    for (int i = 0; i < 100000 && keypad.pending != null; i++) {
+      tick();
+    }
+    expect(keypad.pending, isNull, reason: 'key $key was never read');
+  }
+
+  String line(int row) {
+    final lcd = cpu.io.device<TextLcd>()!;
+    return String.fromCharCodes([
+      for (int c = 0; c < TextLcd.columns; c++) lcd.charAt(row, c),
+    ]).trim();
+  }
+
+  int get note => cpu.io.device<Buzzer>()!.note;
+  List<int> get matrix => cpu.io.device<LedMatrix>()!.rows;
+  int ram(String label) => cpu.ram[assembled.symbols[label.toUpperCase()]!];
+
+  /// The stack never wrote over the program.
+  void expectStackClear() => expect(
+    lowestSp + 1,
+    greaterThanOrEqualTo(code.length),
+    reason:
+        'stack reached 0x${(lowestSp + 1).toRadixString(16)}, program '
+        'ends at 0x${code.length.toRadixString(16)}',
+  );
+}
+
+/// Tenths of a second in a stopwatch reading such as 01:00.0.
+int _tenths(String mmss) =>
+    int.parse(mmss.substring(0, 2)) * 600 +
+    int.parse(mmss.substring(3, 5)) * 10 +
+    int.parse(mmss.substring(6));
+
+int _bits(int byte) =>
+    [for (int k = 0; k < 8; k++) (byte >> k) & 1].reduce((a, b) => a + b);
+
+void main() {
+  group('Reaction tester', () {
+    test('GO, a quick press: tenths of a second and a rating', () {
+      final r = _Run(BuiltinProgramId.reactionTester);
+      r.run(2000);
+      expect(r.line(0), 'PRESS A KEY');
+      r.press('5');
+      // Wait for GO: the beep starts with it.
+      for (int i = 0; i < 20000 && r.note == 0; i++) {
+        r.tick();
+      }
+      expect(r.note, 81, reason: 'GO beeps an A5');
+      r.run(250); // 0.25 s at 1 kHz
+      r.press('1');
+      r.run(1500);
+      expect(r.line(1), 'GO 0.2 S FAST!');
+      expect(r.note, 0);
+      r.expectStackClear();
+    });
+
+    test('a slower press is GOOD, and one second is asleep', () {
+      final r = _Run(BuiltinProgramId.reactionTester);
+      r.run(2000);
+      r.press('5');
+      for (int i = 0; i < 20000 && r.note == 0; i++) {
+        r.tick();
+      }
+      r.run(420);
+      r.press('1');
+      r.run(1500);
+      expect(r.line(1), 'GO 0.4 S GOOD');
+
+      r.press('2'); // next round
+      for (int i = 0; i < 20000 && r.note == 0; i++) {
+        r.tick();
+      }
+      r.run(3000); // nobody presses
+      expect(r.line(1), 'GO ZZZ');
+    });
+
+    test('a key before GO is too soon', () {
+      final r = _Run(BuiltinProgramId.reactionTester);
+      r.run(2000);
+      r.press('5');
+      r.run(500);
+      r.press('1');
+      r.run(1500);
+      expect(r.line(1), 'TOO SOON');
+      expect(r.note, 40);
+    });
+
+    test('a tick is 100 cycles: 1/10 s at 1 kHz', () {
+      final r = _Run(BuiltinProgramId.reactionTester);
+      r.run(2000);
+      r.press('5');
+      r.run(500);
+      final first = r.ram('ticks');
+      r.run(2000);
+      expect(r.ram('ticks') - first, inInclusiveRange(19, 21));
+    });
+  });
+
+  group('Stopwatch', () {
+    test('runs, laps, stops and clears', () {
+      final r = _Run(BuiltinProgramId.stopwatch);
+      r.run(1000);
+      expect(r.line(0), '00:00.0');
+      r.press('A');
+      r.run(12000);
+      expect(_tenths(r.line(0)), inInclusiveRange(116, 121));
+      r.press('B');
+      r.run(1000);
+      expect(r.line(1), startsWith('00:12'));
+      r.run(60000);
+      expect(r.line(0), startsWith('01:1'), reason: 'carries to minutes');
+      r.press('A');
+      r.run(500);
+      final stopped = r.line(0);
+      r.run(3000);
+      expect(r.line(0), stopped);
+      r.press('C');
+      r.run(1000);
+      expect(r.line(0), '00:00.0');
+      expect(r.line(1), isEmpty);
+      r.expectStackClear();
+    });
+
+    test('keeps time with the clock: within 1% over a minute', () {
+      final r = _Run(BuiltinProgramId.stopwatch);
+      r.run(300);
+      r.press('A');
+      r.run(60000);
+      expect(_tenths(r.line(0)), inInclusiveRange(594, 606));
+    });
+  });
+
+  group('Two tasks', () {
+    test('both loops advance, each with its own A and flags', () {
+      final r = _Run(BuiltinProgramId.twoTasks);
+      final dots = <int>[];
+      for (int i = 0; i < 30000; i++) {
+        r.tick();
+        final dot = r.matrix[3];
+        if (dot != 0 && (dots.isEmpty || dots.last != dot)) dots.add(dot);
+      }
+      expect(r.cpu.outputRegister, greaterThan(10), reason: 'task 1');
+      // Task 2's dot bounces: a whole sweep, one LED at a time.
+      expect(dots.take(16), [
+        128,
+        64,
+        32,
+        16,
+        8,
+        4,
+        2,
+        1,
+        2,
+        4,
+        8,
+        16,
+        32,
+        64,
+        128,
+        64,
+      ]);
+      r.expectStackClear();
+    });
+  });
+
+  group('Snake', () {
+    /// Steers toward the dot, never straight back.
+    String? steer(_Run r) {
+      final pos = r.ram('pos'), food = r.ram('food'), d = r.ram('d');
+      final pr = pos ~/ 8, pc = pos % 8, fr = food ~/ 8, fc = food % 8;
+      if (fr != pr) {
+        final key = fr > pr ? '8' : '2';
+        return (key == '8' && d == 248) || (key == '2' && d == 8) ? '6' : key;
+      }
+      if (fc != pc) {
+        final key = fc > pc ? '6' : '4';
+        return (key == '6' && d == 255) || (key == '4' && d == 1) ? '8' : key;
+      }
+      return null;
+    }
+
+    test('eats, grows and scores; moves evenly', () {
+      final r = _Run(BuiltinProgramId.snake);
+      final gaps = <int>[];
+      int lastPos = r.ram('pos'), since = 0;
+      while (r.ram('score') < 5 && !r.cpu.halted && gaps.length < 300) {
+        r.tick();
+        since++;
+        if (r.ram('pos') != lastPos) {
+          lastPos = r.ram('pos');
+          gaps.add(since);
+          since = 0;
+          final key = steer(r);
+          if (key != null) r.cpu.io.device<Keypad>()!.press(key);
+        }
+      }
+      r.run(600); // the step ends: score shown, new dot placed
+      expect(r.ram('score'), 5);
+      expect(r.cpu.outputRegister, 5, reason: 'score on the display');
+      // The snake, 6 long after 5 dots, and a new dot.
+      expect(r.matrix.map(_bits).reduce((a, b) => a + b), 7);
+      expect(gaps.skip(1).every((g) => g > 450 && g < 800), isTrue);
+      r.expectStackClear();
+    });
+
+    test('turning back on a long snake bites it', () {
+      final r = _Run(BuiltinProgramId.snake);
+      while (r.ram('score') < 2 && !r.cpu.halted) {
+        final before = r.ram('pos');
+        while (r.ram('pos') == before && !r.cpu.halted) {
+          r.tick();
+        }
+        final key = steer(r);
+        if (key != null) r.cpu.io.device<Keypad>()!.press(key);
+      }
+      final d = r.ram('d');
+      r.press(switch (d) {
+        1 => '4',
+        255 => '6',
+        8 => '2',
+        _ => '8',
+      });
+      r.run(3000);
+      expect(r.cpu.halted, isTrue);
+      expect(r.note, 36, reason: 'a low C: lost');
+    });
+  });
+
+  group('DSKY', () {
+    void type(_Run r, String keys) {
+      for (final k in keys.split('')) {
+        r.press(k);
+      }
+      r.run(1500);
+    }
+
+    test('V16 N36 ENTR shows the mission clock in seconds', () {
+      final r = _Run(BuiltinProgramId.dsky);
+      r.run(1000);
+      expect(r.line(0), 'V-- N--');
+      type(r, 'A16B36');
+      expect(r.line(0), 'V16 N36');
+      type(r, '#');
+      final t0 = r.cpu.outputRegister;
+      r.run(5000);
+      expect(r.cpu.outputRegister - t0, inInclusiveRange(4, 6));
+      r.expectStackClear();
+    });
+
+    test('V35 is the lamp test; anything else is OPR ERR; RSET clears', () {
+      final r = _Run(BuiltinProgramId.dsky);
+      r.run(1000);
+      type(r, 'A35#');
+      expect(r.line(1), '88888');
+      expect(r.note, 81);
+      type(r, '*');
+      expect(r.line(1), isEmpty);
+      expect(r.note, 0);
+      type(r, 'A99#');
+      expect(r.line(1), 'OPR ERR');
+      expect(r.note, 40);
+      type(r, '*A16B37#');
+      expect(r.line(1), 'OPR ERR', reason: 'V16 needs N36');
+      r.expectStackClear();
+    });
+  });
+
+  group('1202 alarm', () {
+    test('calm, flooded, 1202, restart, and the Eagle lands', () {
+      final r = _Run(BuiltinProgramId.alarm1202);
+      int most = 0;
+      void watch(int cycles) {
+        for (int i = 0; i < cycles && !r.cpu.halted; i++) {
+          r.tick();
+          final used = _bits(r.ram('bar'));
+          if (used > most) most = used;
+        }
+      }
+
+      watch(3000);
+      expect(r.line(0), 'P63 DESCENT');
+      expect(most, lessThanOrEqualTo(1), reason: 'jobs keep up');
+      r.press('1'); // the radar switch set wrong
+      watch(8000);
+      expect(most, 7, reason: 'every core set taken');
+      expect(r.line(1), startsWith('1202 ALARM '));
+      expect(r.note, 88);
+      final altitude = r.cpu.outputRegister;
+      expect(altitude, greaterThan(0));
+      r.press('0');
+      watch(100000);
+      expect(r.cpu.halted, isTrue);
+      expect(r.line(0), 'EAGLE HAS LANDED');
+      expect(r.cpu.outputRegister, 0);
+      expect(r.note, 0);
+      r.expectStackClear();
+    });
+  });
+}

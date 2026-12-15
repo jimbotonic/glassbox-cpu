@@ -186,6 +186,12 @@ class _En implements EditorStrings {
     BuiltinProgramId.timerPolling => 'Timer: polling (LDT)',
     BuiltinProgramId.timerTicker => 'Timer interrupt (ticker)',
     BuiltinProgramId.keypadInterrupt => 'Keypad interrupt',
+    BuiltinProgramId.reactionTester => 'Reaction tester (buzzer)',
+    BuiltinProgramId.stopwatch => 'Stopwatch (LCD)',
+    BuiltinProgramId.twoTasks => 'Two tasks (scheduler)',
+    BuiltinProgramId.snake => 'Snake (LED matrix)',
+    BuiltinProgramId.dsky => 'DSKY: VERB and NOUN (Apollo)',
+    BuiltinProgramId.alarm1202 => '1202 alarm (Apollo 11)',
   };
   @override
   String programDescription(BuiltinProgramId id) => switch (id) {
@@ -203,6 +209,36 @@ class _En implements EditorStrings {
           'each key press calls the handler at 0x14, which writes the key '
           'on the LCD. No waiting loop: OUT 5 with 1 turns the keypad '
           'interrupt on, and IN 5 ends each request.',
+    BuiltinProgramId.reactionTester =>
+      'Needs interrupts, switched on when opened. Run at 1 kHz. Press '
+          'a key, wait for GO and the beep, then press again: the timer '
+          'interrupt counts tenths of a second. Press too soon and the '
+          'buzzer growls.',
+    BuiltinProgramId.stopwatch =>
+      'Needs interrupts. Run at 1 kHz. The timer handler is the '
+          'clock: each 0.1 s it adds one, carrying from digit to digit. A '
+          'starts and stops, B shows a lap, C clears. Compare with '
+          'Elapsed in the top bar.',
+    BuiltinProgramId.twoTasks =>
+      'Needs interrupts. Two endless loops share one CPU: every 200 '
+          'cycles the timer handler swaps their PC, flags and A, so a '
+          'count on the display and a dot on the matrix both move. This '
+          'is how an operating system multitasks.',
+    BuiltinProgramId.snake =>
+      'Needs interrupts. Run at 1 kHz. Steer with 2 4 6 8, eat the '
+          'dots and grow, but don\'t bite yourself. The timer sets the '
+          'pace; the LED matrix is the game\'s memory, read back with IN '
+          '4.',
+    BuiltinProgramId.dsky =>
+      'Needs interrupts. Run at 1 kHz. Talk to the computer like the '
+          'Apollo crews: A = VERB, B = NOUN, two digits each, # = ENTR, * '
+          '= RSET. V16 N36 shows the mission clock, V35 tests the lamps, '
+          'anything else is OPR ERR.',
+    BuiltinProgramId.alarm1202 =>
+      'Needs interrupts. Run at 1 kHz. The radar asks for jobs, each '
+          'taking a core set (top row of the matrix). Key 1 floods it, as '
+          'on Apollo 11: alarm 1202, restart, and guidance still lands '
+          'the Eagle. Key 0 sets the switch right.',
     BuiltinProgramId.counter => 'Counts from 0 to 255 continuously',
     BuiltinProgramId.binaryBlinker => 'Alternates between 0 and 1 continuously',
     BuiltinProgramId.fibonacci =>
@@ -467,6 +503,12 @@ class _Fr implements EditorStrings {
     BuiltinProgramId.timerPolling => 'Minuterie\u202F: scrutation (LDT)',
     BuiltinProgramId.timerTicker => 'Interruption de la minuterie',
     BuiltinProgramId.keypadInterrupt => 'Interruption du clavier',
+    BuiltinProgramId.reactionTester => 'Testeur de réflexes (buzzer)',
+    BuiltinProgramId.stopwatch => 'Chronomètre (LCD)',
+    BuiltinProgramId.twoTasks => 'Deux tâches (ordonnanceur)',
+    BuiltinProgramId.snake => 'Serpent (matrice de LED)',
+    BuiltinProgramId.dsky => 'DSKY\u202F: VERB et NOUN (Apollo)',
+    BuiltinProgramId.alarm1202 => 'Alarme 1202 (Apollo 11)',
   };
   @override
   String programDescription(BuiltinProgramId id) => switch (id) {
@@ -487,6 +529,38 @@ class _Fr implements EditorStrings {
           'écrit la touche sur le LCD. Sans boucle d’attente\u202F: OUT 5 '
           'avec 1 active l’interruption du clavier, et IN 5 termine chaque '
           'requête.',
+    BuiltinProgramId.reactionTester =>
+      'Avec interruptions, activées à l’ouverture. À 1 kHz. Appuyez '
+          'sur une touche, attendez GO et le bip, puis appuyez '
+          'vite\u202F: l’interruption de la minuterie compte les dixièmes '
+          'de seconde. Trop tôt, et le buzzer grogne.',
+    BuiltinProgramId.stopwatch =>
+      'Avec interruptions. À 1 kHz. La routine de la minuterie est '
+          'l’horloge\u202F: tous les 0,1 s elle ajoute un, avec retenue '
+          'de chiffre en chiffre. A lance et arrête, B affiche un tour, C '
+          'remet à zéro. Comparez avec Écoulé dans la barre du haut.',
+    BuiltinProgramId.twoTasks =>
+      'Avec interruptions. Deux boucles sans fin se partagent le '
+          'processeur\u202F: tous les 200 cycles, la routine de la '
+          'minuterie échange leurs PC, indicateurs et A. Le compte sur '
+          'l’afficheur et le point sur la matrice avancent ensemble, '
+          'comme dans un système d’exploitation.',
+    BuiltinProgramId.snake =>
+      'Avec interruptions. À 1 kHz. Dirigez avec 2 4 6 8, mangez les '
+          'points et grandissez, sans vous mordre. La minuterie donne le '
+          'rythme\u202F; la matrice de LED est la mémoire du jeu, relue '
+          'avec IN 4.',
+    BuiltinProgramId.dsky =>
+      'Avec interruptions. À 1 kHz. Parlez à l’ordinateur comme les '
+          'équipages d’Apollo\u202F: A = VERB, B = NOUN, deux chiffres '
+          'chacun, # = ENTR, * = RSET. V16 N36 affiche l’horloge de la '
+          'mission, V35 teste les voyants, le reste donne OPR ERR.',
+    BuiltinProgramId.alarm1202 =>
+      'Avec interruptions. À 1 kHz. Le radar demande des tâches, '
+          'chacune prend un «\u202Fcore set\u202F» (ligne du haut de la '
+          'matrice). La touche 1 le déchaîne, comme sur Apollo 11\u202F: '
+          'alarme 1202, redémarrage, et le guidage pose quand même '
+          'l’Eagle. La touche 0 remet l’interrupteur.',
     BuiltinProgramId.counter => 'Compte de 0 à 255 en boucle',
     BuiltinProgramId.binaryBlinker => 'Alterne entre 0 et 1 en boucle',
     BuiltinProgramId.fibonacci =>
@@ -764,6 +838,12 @@ class _De implements EditorStrings {
     BuiltinProgramId.timerPolling => 'Timer: Abfragen (LDT)',
     BuiltinProgramId.timerTicker => 'Timer-Interrupt (Ticker)',
     BuiltinProgramId.keypadInterrupt => 'Tastatur-Interrupt',
+    BuiltinProgramId.reactionTester => 'Reaktionstest (Summer)',
+    BuiltinProgramId.stopwatch => 'Stoppuhr (LCD)',
+    BuiltinProgramId.twoTasks => 'Zwei Tasks (Scheduler)',
+    BuiltinProgramId.snake => 'Snake (LED-Matrix)',
+    BuiltinProgramId.dsky => 'DSKY: VERB und NOUN (Apollo)',
+    BuiltinProgramId.alarm1202 => 'Alarm 1202 (Apollo 11)',
   };
   @override
   String programDescription(BuiltinProgramId id) => switch (id) {
@@ -783,6 +863,36 @@ class _De implements EditorStrings {
           'jeder Tastendruck ruft die Routine bei 0x14, die die Taste aufs '
           'LCD schreibt. Ohne Warteschleife: OUT 5 mit 1 schaltet den '
           'Tastatur-Interrupt ein, und IN 5 beendet jede Anforderung.',
+    BuiltinProgramId.reactionTester =>
+      'Mit Interrupts, beim Öffnen eingeschaltet. Bei 1 kHz. Taste '
+          'drücken, auf GO und den Piepton warten, dann schnell wieder '
+          'drücken: Der Timer-Interrupt zählt Zehntelsekunden. Zu früh, '
+          'und der Summer brummt.',
+    BuiltinProgramId.stopwatch =>
+      'Mit Interrupts. Bei 1 kHz. Die Timer-Routine ist die Uhr: Alle '
+          '0,1 s zählt sie eins weiter, mit Übertrag von Ziffer zu '
+          'Ziffer. A startet und stoppt, B zeigt eine Runde, C setzt '
+          'zurück. Vergleiche mit Verstrichen in der oberen Leiste.',
+    BuiltinProgramId.twoTasks =>
+      'Mit Interrupts. Zwei Endlosschleifen teilen sich eine CPU: '
+          'Alle 200 Takte tauscht die Timer-Routine ihren PC, ihre Flags '
+          'und A. Die Zahl auf der Anzeige und der Punkt auf der Matrix '
+          'laufen gleichzeitig, wie in einem Betriebssystem.',
+    BuiltinProgramId.snake =>
+      'Mit Interrupts. Bei 1 kHz. Mit 2 4 6 8 lenken, Punkte fressen '
+          'und wachsen, ohne sich zu beißen. Der Timer gibt den Takt vor; '
+          'die LED-Matrix ist der Speicher des Spiels, gelesen mit IN 4.',
+    BuiltinProgramId.dsky =>
+      'Mit Interrupts. Bei 1 kHz. Sprich mit dem Computer wie die '
+          'Apollo-Crews: A = VERB, B = NOUN, je zwei Ziffern, # = ENTR, * '
+          '= RSET. V16 N36 zeigt die Missionsuhr, V35 testet die Lampen, '
+          'alles andere ergibt OPR ERR.',
+    BuiltinProgramId.alarm1202 =>
+      'Mit Interrupts. Bei 1 kHz. Das Radar verlangt Jobs, jeder '
+          'belegt ein Core Set (oberste Zeile der Matrix). Taste 1 '
+          'überflutet es wie bei Apollo 11: Alarm 1202, Neustart, und die '
+          'Steuerung landet die Eagle trotzdem. Taste 0 stellt den '
+          'Schalter richtig.',
     BuiltinProgramId.counter => 'Zählt fortlaufend von 0 bis 255',
     BuiltinProgramId.binaryBlinker => 'Wechselt fortlaufend zwischen 0 und 1',
     BuiltinProgramId.fibonacci =>

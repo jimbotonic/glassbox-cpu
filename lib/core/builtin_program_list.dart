@@ -50,6 +50,12 @@ enum BuiltinProgramId {
   timerPolling,
   timerTicker,
   keypadInterrupt,
+  reactionTester,
+  stopwatch,
+  twoTasks,
+  snake,
+  dsky,
+  alarm1202,
 }
 
 class BuiltinProgram {
@@ -843,6 +849,373 @@ main:   LDA work      ; busy with other
 work:   .db 0
 saveA:  .db 0''',
     ),
+    BuiltinProgram(
+      id: BuiltinProgramId.reactionTester,
+      category: BuiltinProgramCategory.timer,
+      mode: CpuMode.extended,
+      interrupts: true,
+      code: '''; CONCEPTS: reaction time, a timer
+;   interrupt as a clock
+; SKILLS: count ticks in a
+;   handler, poll keys, buzzer
+; TRY: when the key comes, read
+;   LDT too and show hundredths
+;
+; Run at 1 kHz: the timer then
+; ticks every 1/10 s. Press a
+; key, wait for GO and the beep,
+; then press again, fast!
+.equ LCD_CMD 1
+.equ LCD_DATA 2
+.equ KEYPAD 5
+.equ BUZZER 6
+        JMP start     ; over the vector
+ticks:  .db 0
+goal:   .db 0
+ptr:    .db 0
+zero:   .db 0
+ten:    .db 10
+mask:   .db 31
+wait:   .db "WAIT...", 0
+        .org 0x10     ; timer handler
+tick:   PUSH          ; save A
+        LDI 83        ; next tick in
+        STT           ; 100 cycles
+        LDA ticks
+        ADI 1
+        STA ticks
+        POP           ; restore A
+        RTI
+start:  LDI 0x38      ; 2 lines
+        OUT LCD_CMD
+        LDI 0x0C      ; display on
+        OUT LCD_CMD
+        LDI ready
+        CALL print
+        ; Your key picks the wait:
+        ; goal counts until it comes
+seed:   LDA goal
+        ADI 1
+        STA goal
+        IN  KEYPAD
+        CMP zero
+        JZ  seed
+        LDI 0
+        OUT BUZZER    ; silence
+        LDI 0x01      ; clear
+        OUT LCD_CMD
+        LDI wait
+        CALL print    ; before EI:
+        LDA goal      ; print and the
+        AND mask      ; handler both
+        ADI 10        ; use B
+        STA goal      ; 1 to 4 s
+        LDI 0
+        STA ticks
+        LDI 83
+        STT           ; start ticking
+        EI
+hold:   IN  KEYPAD    ; too soon?
+        CMP zero
+        JNZ soon
+        LDA ticks
+        CMP goal
+        JNZ hold
+        LDI 81        ; GO: beep (A5)
+        OUT BUZZER
+        LDI 0xC0      ; line 2
+        OUT LCD_CMD
+        LDI 'G'       ; not print: the
+        OUT LCD_DATA  ; handler would
+        LDI 'O'       ; change B in it
+        OUT LCD_DATA
+        LDI 0
+        STA ticks     ; time from now
+react:  IN  KEYPAD
+        CMP zero
+        JNZ done
+        LDA ticks
+        CMP ten       ; 1 s: asleep?
+        JNZ react
+done:   DI
+        LDI 0
+        OUT BUZZER
+        STT           ; timer off
+        LDA ticks
+        CMP ten
+        LDI zzz
+        JNC say       ; 1 s or more
+        LDI dot
+        CALL print
+        LDA ticks     ; tenths
+        ADI '0'
+        OUT LCD_DATA
+        LDA ticks
+        SBI 3         ; 0.3 s or more?
+        LDI good      ; (LDI keeps
+        JNC say       ; the flags)
+        LDI fast
+        JMP say
+soon:   DI
+        LDI 0
+        STT
+        LDI 40        ; low buzz
+        OUT BUZZER
+        LDI 0xC0
+        OUT LCD_CMD
+        LDI early
+say:    CALL print
+        JMP seed      ; key: again
+
+; Writes the string at the
+; address in A, up to its 0.
+print:  STA ptr
+ploop:  LDB ptr
+        LDA [B]
+        CMP zero      ; end?
+        JZ  pend
+        OUT LCD_DATA
+        LDA ptr
+        ADI 1
+        STA ptr
+        JMP ploop
+pend:   RET
+
+ready:  .db "PRESS A KEY", 0
+dot:    .db " 0.", 0
+early:  .db "TOO SOON", 0
+fast:   .db " S FAST!", 0
+good:   .db " S GOOD", 0
+zzz:    .db " ZZZ", 0''',
+    ),
+    BuiltinProgram(
+      id: BuiltinProgramId.stopwatch,
+      category: BuiltinProgramCategory.timer,
+      mode: CpuMode.extended,
+      interrupts: true,
+      code: '''; CONCEPTS: real-time clock, the
+;   handler as a background task
+; SKILLS: count in ASCII digits,
+;   carry from digit to digit,
+;   DI/EI around a still copy
+; TRY: after a minute, compare
+;   with Elapsed in the top bar
+;
+; Run at 1 kHz: a tick is 0.1 s.
+; A starts and stops, B shows a
+; lap on line 2, C clears.
+.equ LCD_CMD 1
+.equ LCD_DATA 2
+.equ KEYPAD 5
+        JMP start     ; over the vector
+run:    .db 0         ; 1: counting
+zero:   .db 0
+one:    .db 1
+colon:  .db ':'       ; '9' + 1
+six:    .db '6'       ; '5' + 1
+time:   .db "00:00.0"
+        .org 0x10     ; timer handler
+tick:   PUSH          ; save A
+        LDI 82        ; next tick in
+        STT           ; 100 cycles
+        LDA run
+        CMP zero
+        JZ  done      ; stopped
+        LDA time+6    ; tenths
+        ADI 1
+        STA time+6
+        CMP colon     ; past 9?
+        JNZ done
+        LDI '0'       ; 9 -> 0, carry
+        STA time+6
+        LDA time+4    ; seconds
+        ADI 1
+        STA time+4
+        CMP colon
+        JNZ done
+        LDI '0'
+        STA time+4
+        LDA time+3    ; tens of s
+        ADI 1
+        STA time+3
+        CMP six       ; past 5?
+        JNZ done
+        LDI '0'
+        STA time+3
+        LDA time+1    ; minutes
+        ADI 1
+        STA time+1
+        CMP colon
+        JNZ done
+        LDI '0'
+        STA time+1
+        LDA time      ; tens of min
+        ADI 1
+        STA time
+        CMP six
+        JNZ done
+        LDI '0'       ; 59:59.9 -> 0
+        STA time
+done:   POP           ; restore A
+        RTI
+
+start:  LDI 0x38      ; 2 lines
+        OUT LCD_CMD
+        LDI 0x0C      ; display on
+        OUT LCD_CMD
+        LDI 82
+        STT           ; the clock runs
+        EI
+loop:   LDI 0x84      ; line 1, col 4
+        CALL show
+        IN  KEYPAD
+        SBI 'A'
+        JZ  go
+        SBI 1         ; 'B'?
+        JZ  lap
+        SBI 1         ; 'C'?
+        JNZ loop
+        LDI 0         ; C: stop and
+        STA run       ; clear
+        LDI '0'
+        STA time
+        STA time+1
+        STA time+3
+        STA time+4
+        STA time+6
+        LDI 0x01      ; clear the LCD
+        OUT LCD_CMD
+        JMP loop
+go:     LDA run       ; A: 0 <-> 1
+        XOR one
+        STA run
+        JMP loop
+lap:    DI            ; no tick while
+        LDI 0xC4      ; copying: the
+        CALL show     ; lap stays whole
+        EI
+        JMP loop
+
+; Writes the time where the LCD
+; command in A puts the cursor.
+; No B: the handler changes B.
+show:   OUT LCD_CMD
+        LDA time
+        OUT LCD_DATA
+        LDA time+1
+        OUT LCD_DATA
+        LDA time+2
+        OUT LCD_DATA
+        LDA time+3
+        OUT LCD_DATA
+        LDA time+4
+        OUT LCD_DATA
+        LDA time+5
+        OUT LCD_DATA
+        LDA time+6
+        OUT LCD_DATA
+        RET''',
+    ),
+    BuiltinProgram(
+      id: BuiltinProgramId.twoTasks,
+      category: BuiltinProgramCategory.timer,
+      mode: CpuMode.extended,
+      interrupts: true,
+      code: '''; CONCEPTS: multitasking, context
+;   switch, time slices
+; SKILLS: swap PC, flags and A in
+;   a timer handler; RTI into the
+;   other task
+; TRY: give task 1 twice the time
+;   of task 2
+;
+; Two endless loops share one CPU.
+; Every 200 cycles the timer stops
+; the running task, keeps its
+; context (PC, flags, A) and
+; starts the other one where it
+; stopped. Neither task knows!
+; They must not CALL or PUSH: they
+; share one stack. B is not kept:
+; only A, PC and the flags.
+.equ ROW 3
+.equ DATA 4
+        JMP start     ; over the vector
+nowA:   .db 0         ; the task just
+nowF:   .db 0         ; stopped
+nowP:   .db 0
+saveA:  .db 0         ; the task
+saveF:  .db 4         ; waiting: I = 1
+saveP:  .db task2     ; starts here
+        .org 0x10     ; timer handler
+tick:   STA nowA      ; INT pushed PC,
+        POP           ; then flags:
+        STA nowF      ; take them off
+        POP
+        STA nowP
+        LDA saveP     ; put the other
+        PUSH          ; task's PC and
+        LDA saveF     ; flags instead
+        PUSH
+        LDA nowP      ; and keep this
+        STA saveP     ; one's for next
+        LDA nowF      ; time
+        STA saveF
+        LDA saveA     ; swap A too
+        PUSH
+        LDA nowA
+        STA saveA
+        LDI 190       ; next slice
+        STT
+        POP           ; the other's A
+        RTI           ; ... and go!
+
+; Task 1: counts on the display.
+start:  LDI 190
+        STT
+        EI
+task1:  LDA n
+        ADI 1
+        STA n
+        OUT
+        LDI 0         ; then a pause:
+wait1:  ADI 1         ; count to 30
+        CMP thirty
+        JNZ wait1
+        JMP task1
+
+; Task 2: a dot runs to and fro on
+; the matrix's middle row.
+task2:  LDI 3
+        OUT ROW
+        LDA dot
+        OUT DATA
+        AND ends      ; at an end?
+        JZ  move
+        LDA dir       ; turn round
+        XOR one
+        STA dir
+move:   LDA dir
+        CMP one
+        LDA dot
+        JZ  goR
+        SHL           ; one left
+        JMP keep
+goR:    SHR           ; one right
+keep:   STA dot
+        LDI 0         ; then a pause
+wait2:  ADI 1
+        CMP thirty
+        JNZ wait2
+        JMP task2
+
+n:      .db 0
+dot:    .db 128
+dir:    .db 0         ; 1: rightwards
+one:    .db 1
+ends:   .db 0b10000001
+thirty: .db 30''',
+    ),
   ];
 
   /// Classic algorithms on the Extended CPU, shown on the LCD or matrix.
@@ -1497,6 +1870,484 @@ div:    .db 0
 ch:     .db 0
 ptr:    .db 0
 zero:   .db 0''',
+    ),
+    BuiltinProgram(
+      id: BuiltinProgramId.snake,
+      category: BuiltinProgramCategory.projects,
+      mode: CpuMode.extended,
+      interrupts: true,
+      code: '''; CONCEPTS: game loop, a queue,
+;   video memory, a beat from the
+;   timer
+; SKILLS: ring buffer, bit masks,
+;   read the LED matrix back (IN)
+; TRY: keep the snake on its row
+;   when it leaves by a side
+;
+; Run at 1 kHz. Keys 2 4 6 8 go
+; up, left, right, down. Eat the
+; dots, don't bite yourself!
+; Score on the display.
+.equ ROW 3
+.equ DATA 4
+.equ KEYPAD 5
+.equ BUZZER 6
+        JMP start     ; over the vector
+beat:   .db 0         ; 1: time to move
+pos:    .db 27        ; head: row*8+col
+d:      .db 1         ; step: +-1, +-8
+food:   .db 0
+rnd:    .db 0
+qh:     .db 0         ; queue: head in
+qt:     .db 0         ; tail out
+tp:     .db 0
+m:      .db 0         ; column's bit
+score:  .db 0
+zero:   .db 0
+seven:  .db 7
+m15:    .db 15
+m63:    .db 63
+        .org 0x10     ; timer handler
+tick:   PUSH          ; just note it:
+        LDI 1         ; the main loop
+        STA beat      ; does the work
+        LDI 0         ; stop: it would
+        STT           ; ask again
+        POP
+        RTI
+
+start:  CALL grow     ; draw the head
+        CALL place    ; and a dot
+        EI
+rest:   LDI 100       ; pause, then
+        STT           ; the next beat
+wait:   LDA rnd       ; stir the dice
+        ADI 1
+        STA rnd
+        IN  KEYPAD    ; '2'-'8' ->
+        SBI '2'       ; 0-6 in the
+        CMP seven     ; table dirs
+        JNC nokey
+        ADI dirs
+        CALL at
+        CMP zero      ; odd key?
+        JZ  nokey
+        STA d
+nokey:  LDA beat
+        CMP zero
+        JZ  wait
+        LDI 0
+        STA beat
+        OUT BUZZER    ; beep over
+        LDA pos       ; one step
+        ADD d
+        AND m63
+        STA pos
+        CMP food
+        JZ  eat
+        ; not eating: tail out
+        LDA qt
+        ADI q
+        CALL at       ; tail's cell
+        CALL pix
+        XOR m         ; light off
+        OUT DATA
+        LDA qt
+        ADI 1
+        AND m15
+        STA qt
+        LDA pos       ; head on me?
+        CALL pix
+        AND m
+        JNZ crash
+        CALL grow
+        JMP rest
+eat:    LDA score
+        ADI 1
+        STA score
+        OUT           ; on the display
+        LDI 84        ; beep (C6)
+        OUT BUZZER
+        CALL grow
+        CALL place
+        JMP rest
+crash:  LDI 36        ; low C: lost
+        JMP end
+won:    LDI 96        ; high C: won
+end:    OUT BUZZER
+        HLT
+
+; Lights the head and queues it.
+grow:   LDA pos
+        CALL pix
+        OR  m
+        OUT DATA
+        LDA qh
+        ADI q
+        CALL at       ; B: its slot
+        LDA pos
+        STA [B]
+        LDA qh
+        ADI 1
+        AND m15
+        STA qh
+        CMP qt        ; 16 long: won
+        JZ  won
+        RET
+
+; A new dot on a dark cell.
+place:  LDA rnd
+again:  AND m63
+        STA food
+        CALL pix
+        AND m
+        JZ  pfree
+        LDA food      ; lit: next try
+        ADI 5
+        JMP again
+pfree:  IN  DATA
+        OR  m
+        OUT DATA
+        RET
+
+; Cell A (row*8+col): selects its
+; row, m = its column's bit, A =
+; the row's bits now.
+pix:    PUSH
+        SHR
+        SHR
+        SHR
+        OUT ROW
+        POP
+        AND seven
+        ADI bits
+        CALL at
+        STA m
+        IN  DATA
+        RET
+
+; A = the byte at address A; B
+; keeps the address, for STA [B].
+at:     STA tp
+        LDB tp
+        LDA [B]
+        RET
+
+bits:   .db 128, 64, 32, 16, 8, 4, 2, 1
+dirs:   .db 248, 0, 255, 0, 1, 0, 8
+q:      .db 0, 0, 0, 0, 0, 0, 0, 0
+        .db 0, 0, 0, 0, 0, 0, 0, 0''',
+    ),
+    BuiltinProgram(
+      id: BuiltinProgramId.dsky,
+      category: BuiltinProgramCategory.projects,
+      mode: CpuMode.extended,
+      interrupts: true,
+      code: '''; CONCEPTS: Apollo's DSKY: VERB
+;   (what to do) + NOUN (on what)
+; SKILLS: decode keys, compare
+;   digits, DI/EI critical section
+; TRY: add V37: the noun becomes
+;   the program (P63, P64 ...)
+;
+; Run at 1 kHz. A=VERB, B=NOUN,
+; then two digits each;
+; #=ENTR, *=RSET (clear).
+; V16 N36 ENTR: mission clock,
+;   in seconds, on the display
+; V35 ENTR: lamp test
+; Anything else: OPR ERR
+.equ LCD_CMD 1
+.equ LCD_DATA 2
+.equ KEYPAD 5
+.equ BUZZER 6
+        JMP start     ; over the vector
+mode:   .db 0         ; 1: to the noun
+mon:    .db 0         ; 1: show clock
+frac:   .db 0         ; tenths
+sec:    .db 0         ; mission time
+ptr:    .db 0
+key:    .db 0
+zero:   .db 0
+ten:    .db 10
+eights: .db "88888", 0
+        .org 0x10     ; timer handler
+tick:   PUSH          ; the clock: a
+        LDI 82        ; tick each 0.1 s
+        STT
+        LDA frac
+        ADI 1
+        STA frac
+        CMP ten       ; 10 ticks?
+        JNZ done
+        LDI 0
+        STA frac
+        LDA sec       ; one more second
+        ADI 1
+        STA sec
+done:   POP
+        RTI
+
+start:  LDI 0x38      ; 2 lines
+        OUT LCD_CMD
+        LDI 0x0C      ; display on
+        OUT LCD_CMD
+        LDI 82
+        STT
+        EI
+show:   LDI 0x80      ; line 1: the
+        OUT LCD_CMD   ; command so far
+        LDI cmd
+        CALL print
+loop:   LDA mon       ; monitoring?
+        CMP zero
+        JZ  keys
+        LDA sec
+        OUT
+keys:   IN  KEYPAD    ; no key (0)
+        STA key       ; matches none
+        SBI '0'       ; a digit?
+        CMP ten
+        JC  digit
+        SBI 0x11      ; 'A' - '0'
+        JZ  verb
+        SBI 1         ; 'B'
+        JZ  noun
+        SBI 0xE1      ; '#' - 'B'
+        JZ  enter
+        SBI 7         ; '*' - '#'
+        JNZ loop
+        ; RSET: all off
+        LDI 0
+        STA mon
+        OUT BUZZER
+        OUT
+        LDI 0x01      ; clear the LCD
+        OUT LCD_CMD
+        JMP show
+verb:   LDI 0
+        JMP setm
+noun:   LDI 1
+setm:   STA mode
+        JMP loop
+        ; digits come in from the
+        ; right, like a calculator
+digit:  LDA mode
+        CMP zero
+        JNZ dn
+        LDA cmd+2
+        STA cmd+1
+        LDA key
+        STA cmd+2
+        JMP show
+dn:     LDA cmd+6
+        STA cmd+5
+        LDA key
+        STA cmd+6
+        JMP show
+
+enter:  LDA cmd+1
+        SBI '3'       ; V3_?
+        JNZ v1
+        LDA cmd+2
+        SBI '5'       ; V35
+        JNZ err
+        LDI 81        ; lamp test
+        OUT BUZZER
+        LDI eights
+        JMP say
+v1:     LDA cmd+1
+        SBI '1'       ; V1_?
+        JNZ err
+        LDA cmd+2
+        SBI '6'       ; V16?
+        JNZ err
+        LDA cmd+5
+        SBI '3'       ; N3_?
+        JNZ err
+        LDA cmd+6
+        SBI '6'       ; N36?
+        JNZ err
+        LDI 1         ; monitor the
+        STA mon       ; clock
+        JMP loop
+err:    LDI 40        ; low tone
+        OUT BUZZER
+        LDI opr
+say:    PUSH          ; the string
+        LDI 0xC0      ; on line 2
+        OUT LCD_CMD
+        POP
+        CALL print
+        JMP loop
+
+; Writes the string at the
+; address in A, up to its 0.
+; The clock's handler changes B:
+; no tick between LDB and LDA [B].
+print:  STA ptr
+ploop:  DI
+        LDB ptr
+        LDA [B]
+        EI
+        CMP zero      ; end?
+        JZ  pend
+        OUT LCD_DATA
+        LDA ptr
+        ADI 1
+        STA ptr
+        JMP ploop
+pend:   RET
+
+cmd:    .db "V-- N--", 0
+opr:    .db "OPR ERR", 0''',
+    ),
+    BuiltinProgram(
+      id: BuiltinProgramId.alarm1202,
+      category: BuiltinProgramCategory.projects,
+      mode: CpuMode.extended,
+      interrupts: true,
+      code: '''; CONCEPTS: overload, a job queue,
+;   restart, Apollo 11's 1202
+; SKILLS: shared data between
+;   handler and loop, DI/EI around
+;   read-modify-write
+; TRY: what if the restart kept
+;   the queued jobs?
+;
+; Run at 1 kHz. The timer is the
+; radar asking for work; each job
+; takes a core set (top row of the
+; matrix, 7 at most). Key 1 sets
+; the radar switch wrong, as on
+; Apollo 11: work comes faster
+; than it can be done. No core set
+; left: alarm 1202, restart, drop
+; the jobs, and the landing goes
+; on. Key 0: switch right.
+.equ LCD_CMD 1
+.equ LCD_DATA 2
+.equ ROW 3
+.equ DATA 4
+.equ KEYPAD 5
+.equ BUZZER 6
+        JMP start     ; over the vector
+per:    .db 230       ; radar: cycles
+bar:    .db 0         ; core sets used
+alarm:  .db 0         ; 1: none left
+count:  .db '0'       ; alarms so far
+alt:    .db 100       ; altitude
+ptr:    .db 0
+zero:   .db 0
+full:   .db 0b11111110
+top:    .db 0b10000000
+six:    .db 6
+        .org 0x10     ; timer handler
+tick:   PUSH          ; the radar wants
+        LDA per       ; a job done
+        STT
+        LDA bar
+        CMP full      ; all 7 taken?
+        JZ  over
+        SHR           ; take one more
+        OR  top
+        STA bar
+        POP
+        RTI
+over:   LDI 1         ; 1202: no core
+        STA alarm     ; set left
+        POP
+        RTI
+
+start:  LDI 0x38      ; 2 lines
+        OUT LCD_CMD
+        LDI 0x0C      ; display on
+        OUT LCD_CMD
+        LDI title
+        CALL print
+        LDA per
+        STT
+        EI
+exec:   LDI 0         ; core sets on
+        OUT ROW       ; the top row
+        LDA bar
+        OUT DATA
+        LDA alarm
+        CMP zero
+        JZ  keys
+        DI            ; 1202: restart!
+        LDI 0         ; drop every
+        STA bar       ; queued job
+        STA alarm
+        EI
+        LDA count     ; one alarm more
+        ADI 1
+        STA count
+        LDI 88        ; master alarm
+        OUT BUZZER
+        LDI 0xC0      ; line 2
+        OUT LCD_CMD
+        LDI a1202
+        CALL print
+        LDA count
+        OUT LCD_DATA
+keys:   IN  KEYPAD
+        SBI '0'
+        JZ  off
+        SBI 1         ; '1'
+        JNZ work
+        LDI 50        ; switch wrong:
+        JMP setp      ; radar floods
+off:    LDI 0         ; switch right
+        OUT BUZZER
+        LDI 230
+setp:   STA per
+work:   LDA bar       ; a job waiting?
+        CMP zero
+        JZ  guide
+        LDI 0         ; do it: work
+busy:   ADI 1         ; for a while
+        CMP six
+        JNZ busy
+        DI            ; free its core
+        LDA bar       ; set: no tick
+        SHL           ; may come in
+        STA bar       ; between!
+        EI
+guide:  LDA alt       ; guidance runs
+        SBI 1         ; whatever: it
+        STA alt       ; flies the LM
+        OUT
+        JNZ exec
+        STT           ; touchdown: A=0,
+        OUT BUZZER    ; radar and alarm off
+        LDI 0x80
+        OUT LCD_CMD
+        LDI landed
+        CALL print
+        HLT
+
+; Writes the string at the
+; address in A, up to its 0.
+; The handler changes B: no tick
+; between LDB and LDA [B].
+print:  STA ptr
+ploop:  DI
+        LDB ptr
+        LDA [B]
+        EI
+        CMP zero      ; end?
+        JZ  pend
+        OUT LCD_DATA
+        LDA ptr
+        ADI 1
+        STA ptr
+        JMP ploop
+pend:   RET
+
+title:  .db "P63 DESCENT", 0
+a1202:  .db "1202 ALARM ", 0
+landed: .db "EAGLE HAS LANDED", 0''',
     ),
   ];
 

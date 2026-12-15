@@ -64,8 +64,8 @@ The AGC's ideas fit in 256 bytes, and they are what makes the story worth tellin
 | Program | Status | What it teaches |
 | --- | --- | --- |
 | **Lunar landing (Apollo 11)**: height, speed, fuel; a burn 0–9 each turn | **Built in** | A control loop like program P66 (the rate-of-descent mode Armstrong flew), decimal display, carry as "below zero". It uses 244 of 256 bytes, so RAM is as tight as it was on the AGC. |
-| **DSKY**: `VERB` and `NOUN` on keypad keys A and B, `#` for ENTER; e.g. V16 N36 shows a counter | Proposed | Command interpreter, dispatch table, state machine |
-| **1202 alarm**: a tiny executive runs jobs from a table; too many jobs fill it, "1202" appears, and a restart keeps only the important jobs | Proposed | Scheduling, priorities, graceful degradation. On Apollo 11 the computer was overloaded and the landing still went on: the most motivating story in early computing. |
+| **DSKY**: `VERB` and `NOUN` on keypad keys A and B, `#` for ENTER; e.g. V16 N36 shows a counter | **Built in** (250 bytes): V16 N36 shows the mission clock in seconds on the display, V35 is the lamp test, anything else OPR ERR; `*` is RSET | Command interpreter, dispatch table, state machine |
+| **1202 alarm**: a tiny executive runs jobs from a table; too many jobs fill it, "1202" appears, and a restart keeps only the important jobs | **Built in** (226 bytes): the timer is the radar, each job takes one of 7 core sets (top row of the matrix); key 1 floods it, key 0 sets the switch right, and guidance lands the Eagle | Scheduling, priorities, graceful degradation. On Apollo 11 the computer was overloaded and the landing still went on: the most motivating story in early computing. |
 | **Ones' complement**: show +0 and −0, and the end-around carry | Proposed | Number representation, beyond the two's complement students already know |
 
 The DSKY and 1202 programs need about 200 bytes each, and they need what the AGC itself relied on: **a timer and interrupts**. The design for both is below.
@@ -167,6 +167,8 @@ One datapath row is about 94 px (Classic → Extended adds one: I/O PORT). One m
 | D28 | **Control words above bit 31 are built with `+` and read arithmetically** (`(word ~/ hex) % 2 == 1`). | Built (Dec 15). The interrupt signals take bits 30–34. On the web, Dart's `&` and `\|` keep only 32 bits, so `VO`, `IE` and `ID` would have vanished in the deployed app with every test passing on the desktop. A test checks every word is a sum of distinct signals. |
 | D29 | **With interrupts, the FLAGS chips show letter and value only** (`C 0`, `Z 0`, `I 1`), the name in a tooltip. Status texts are short: `◄ timer · INT next → 0x10`, `INT (timer) · step 4/5`. | Built (Dec 15). Three named chips next to "INDICATEURS" shrank until unreadable. |
 | D30 | **`.org` fills the gap with zeros, marked as data**, and a label on its line names the new address. `.org` cannot go back. | Built (Dec 15). Marked as data, the filler shows as bytes rather than a run of `NOP`s in the RAM panel. |
+| D31 | **B is not saved, and cannot be**: no instruction reads B, and every ALU instruction (`ADI`, `CMP`, `ADD`…) loads it. A handler that computes can change B between a main loop's `LDB` and `LDA [B]` / `STA [B]`. The built-in programs use one of three cures, each named in its comments: the handler only notes the event and the main loop works (Snake); the main loop uses no pointer (Stopwatch: `LDA time+n`); or `DI` / `EI` around the pair, a critical section (DSKY, 1202). | Built (Dec 15). Saving B would need a new instruction; the three cures teach more. |
+| D32 | **Interrupt programs prove their stack while running**: their tests track the lowest stack pointer and fail if the stack wrote over the program. A size limit cannot tell: CALL depth, INT and the handler's PUSH add up differently in each. | Built (Dec 15). It caught the DSKY's stack overwriting its "OPR ERR" string at 254 bytes. |
 
 #### To reduce the scrolling that already exists (proposed)
 
@@ -188,7 +190,7 @@ The **?** button in the top bar opens the user manual in a modal window (`lib/ui
 
 ### Build order
 
-Steps 1–3 and 5–6 are built (Dec 15); step 4 except the grid; the DSKY and 1202 programs remain.
+Steps 1–3 and 5–6 are built (Dec 15); step 4 except the grid. The DSKY and 1202 programs are built, with four more that use the timer and interrupts: Reaction tester, Stopwatch, Two tasks (a scheduler that swaps PC, flags and A between two loops) and Snake.
 
 1. Assembler: `.org`, plus `STT`, `LDT`, `EI`, `DI`, `RTI`, and the D11 errors when interrupts are off.
 2. CPU: timer register (D14), held requests, INT sequence, 8 steps, flags bus (D12). Tests: cycle counts unchanged (D13), the CMP/JZ case (D1), step-back over an interrupt (D19).

@@ -49,6 +49,8 @@ void main() {
       ...BuiltinProgramList.algorithmPrograms,
       ...BuiltinProgramList.projectPrograms,
     ]) {
+      // Interrupt programs: realtime_programs_test watches their stack.
+      if (program.interrupts) continue;
       final code = Assembler(mode: program.mode).assemble(program.code);
       // The stack grows down from 0xFF; these programs nest two calls.
       expect(code.length, lessThanOrEqualTo(0xF8), reason: program.name);
