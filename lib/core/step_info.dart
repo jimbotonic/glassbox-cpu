@@ -1,4 +1,5 @@
 import '../l10n/app_strings.dart';
+import '../l10n/board_strings.dart';
 import 'control_word.dart';
 import 'cpu.dart';
 import 'microcode.dart';
@@ -16,7 +17,8 @@ enum BusNode {
   output('OUT'),
   stackPointer('SP'),
   portRegister('PORT'),
-  device('I/O');
+  device('I/O'),
+  timer('TIMER');
 
   final String _label;
   const BusNode(this._label);
@@ -25,6 +27,7 @@ enum BusNode {
   String get label => switch (this) {
     device => tApp.ioNode,
     alu => tApp.groupAlu,
+    timer => tBoard.timer,
     _ => _label,
   };
 }
@@ -130,6 +133,9 @@ class StepInfo {
     } else if (on(ControlWord.dout)) {
       source = BusNode.device;
       sourceLabel = portLabel(cpu, cpu.portRegister);
+    } else if (on(ControlWord.to)) {
+      source = BusNode.timer;
+      sourceLabel = tBoard.timer;
     }
 
     final destinations = <BusNode>[];
@@ -150,6 +156,7 @@ class StepInfo {
     reads(ControlWord.j, BusNode.programCounter, 'PC');
     reads(ControlWord.pi, BusNode.portRegister, 'PORT');
     reads(ControlWord.di, BusNode.device, portLabel(cpu, cpu.portRegister));
+    reads(ControlWord.ti, BusNode.timer, tBoard.timer);
 
     final transfer = sourceLabel == null
         ? ''
@@ -163,6 +170,7 @@ class StepInfo {
       if (on(ControlWord.fi))
         t.flags(cpu.carryFlag ? 1 : 0, cpu.zeroFlag ? 1 : 0),
       if (on(ControlWord.hlt)) t.clockStopped,
+      if (cpu.timerCounted && cpu.timer == 0) t.timerReachedZero,
       if (word == 0) t.nothingThisCycle,
     ];
 

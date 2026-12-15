@@ -18,6 +18,8 @@ enum IsaCard {
   ret([Opcode.ret]),
   outPort([Opcode.outPort]),
   inPort([Opcode.inPort]),
+  stt([Opcode.stt]),
+  ldt([Opcode.ldt]),
   // Classic.
   nop([Opcode.nop]),
   hlt([Opcode.hlt]),
@@ -63,6 +65,7 @@ abstract class IsaStrings {
   String get catExtAlu;
   String get catExtJumps;
   String get catExtIo;
+  String get catExtTimer;
   String get catControl;
   String get catData;
   String get catArith;
@@ -162,6 +165,8 @@ class _En implements IsaStrings {
   String get catExtJumps => 'EXTENDED: JUMPS & STACK';
   @override
   String get catExtIo => 'EXTENDED: I/O PORTS';
+  @override
+  String get catExtTimer => 'EXTENDED: TIMER';
   @override
   String get catControl => 'CONTROL FLOW';
   @override
@@ -289,6 +294,21 @@ class _En implements IsaStrings {
           'into A (DO|AI). Sets no flags: test the value with CMP. '
           'A port with nothing connected reads 0.',
       'A = last key pressed, or 0',
+    ),
+    IsaCard.stt => const IsaEntry(
+      'Start the timer: load it from A.',
+      _none,
+      'A drives the bus into the timer (AO|TI), which then counts down '
+          'by one each clock cycle. Reaching 0 raises a request, held '
+          'until the next STT. STT with A = 0 stops the timer.',
+      'count down from A',
+    ),
+    IsaCard.ldt => const IsaEntry(
+      'Read the timer into A.',
+      _none,
+      'The timer drives the bus into A (TO|AI). Sets no flags: test the '
+          'value with CMP, or wait in a loop until it reaches 0.',
+      'A = cycles left',
     ),
     IsaCard.nop => const IsaEntry(
       'No Operation - Does nothing, uses one clock cycle.',
@@ -466,6 +486,8 @@ class _Fr implements IsaStrings {
   @override
   String get catExtIo => "ÉTENDU : PORTS D'E/S";
   @override
+  String get catExtTimer => 'ÉTENDU : MINUTERIE';
+  @override
   String get catControl => 'FLUX DE CONTRÔLE';
   @override
   String get catData => 'TRANSFERT DE DONNÉES';
@@ -592,6 +614,22 @@ class _Fr implements IsaStrings {
           'vers A (DO|AI). Ne modifie aucun indicateur : tester la '
           "valeur avec CMP. Un port où rien n'est branché donne 0.",
       'A = dernière touche pressée, ou 0',
+    ),
+    IsaCard.stt => const IsaEntry(
+      'Lancer la minuterie : la charger depuis A.',
+      _none,
+      'A pilote le bus vers la minuterie (AO|TI), qui décompte ensuite '
+          'de un à chaque cycle d’horloge. Arrivée à 0, elle lève une '
+          'requête, tenue jusqu’au STT suivant. STT avec A = 0 l’arrête.',
+      'décompte depuis A',
+    ),
+    IsaCard.ldt => const IsaEntry(
+      'Lire la minuterie dans A.',
+      _none,
+      'La minuterie pilote le bus vers A (TO|AI). Ne touche pas aux '
+          'indicateurs : tester la valeur avec CMP, ou attendre en '
+          'boucle qu’elle arrive à 0.',
+      'A = cycles restants',
     ),
     IsaCard.nop => const IsaEntry(
       "Aucune opération - Ne fait rien, prend un cycle d'horloge.",
@@ -783,6 +821,8 @@ class _De implements IsaStrings {
   @override
   String get catExtIo => 'ERWEITERT: E/A-PORTS';
   @override
+  String get catExtTimer => 'ERWEITERT: TIMER';
+  @override
   String get catControl => 'PROGRAMMABLAUF';
   @override
   String get catData => 'DATENTRANSFER';
@@ -912,6 +952,22 @@ class _De implements IsaStrings {
           '(DO|AI). Setzt keine Flags: den Wert mit CMP prüfen. Ein Port '
           'ohne angeschlossenes Gerät liefert 0.',
       'A = zuletzt gedrückte Taste, oder 0',
+    ),
+    IsaCard.stt => const IsaEntry(
+      'Den Timer starten: aus A laden.',
+      _none,
+      'A treibt den Bus in den Timer (AO|TI), der dann mit jedem Takt um '
+          'eins herunterzählt. Bei 0 setzt er eine Anforderung, die bis '
+          'zum nächsten STT bleibt. STT mit A = 0 hält den Timer an.',
+      'ab A herunterzählen',
+    ),
+    IsaCard.ldt => const IsaEntry(
+      'Den Timer nach A lesen.',
+      _none,
+      'Der Timer treibt den Bus nach A (TO|AI). Setzt keine Flags: den '
+          'Wert mit CMP prüfen oder in einer Schleife warten, bis er 0 '
+          'erreicht.',
+      'A = verbleibende Takte',
     ),
     IsaCard.nop => const IsaEntry(
       'Keine Operation - Tut nichts, braucht einen Taktzyklus.',

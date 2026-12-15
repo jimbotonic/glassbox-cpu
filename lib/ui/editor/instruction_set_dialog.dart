@@ -159,6 +159,23 @@ class InstructionSetDialog extends StatelessWidget {
           ),
         ]),
         const _PortMap(),
+        const SizedBox(height: 16),
+        _buildInstructionCategory(t.catExtTimer, const [
+          _InstructionInfo(
+            IsaCard.stt,
+            mnemonic: 'STT',
+            hex: '0x31',
+            usage: 'STT',
+            exampleCode: 'STT',
+          ),
+          _InstructionInfo(
+            IsaCard.ldt,
+            mnemonic: 'LDT',
+            hex: '0x32',
+            usage: 'LDT',
+            exampleCode: 'LDT',
+          ),
+        ]),
       ],
     );
   }

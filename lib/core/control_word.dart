@@ -86,7 +86,13 @@ enum ControlWord {
   di(ControlSignal.di, 0x4000000),
 
   // ? Bit 27 - Device Out (the device at the selected port drives the bus)
-  dout(ControlSignal.dout, 0x8000000);
+  dout(ControlSignal.dout, 0x8000000),
+
+  // ? Bit 28 - Timer Out (the timer's count drives the bus)
+  to(ControlSignal.to, 0x10000000),
+
+  // ? Bit 29 - Timer In (the timer loads the bus, clearing its request)
+  ti(ControlSignal.ti, 0x20000000);
 
   final ControlSignal controlSignal;
   final int hex;
@@ -104,6 +110,6 @@ enum ControlWord {
   static List<ControlWord> forMode(CpuMode mode) =>
       mode == CpuMode.classic ? classic : values;
 
-  /// Hex digits needed to show a control word in [mode]: 4 or 7.
-  static int hexDigits(CpuMode mode) => mode == CpuMode.classic ? 4 : 7;
+  /// Hex digits needed to show a control word in [mode]: 4 or 8.
+  static int hexDigits(CpuMode mode) => mode == CpuMode.classic ? 4 : 8;
 }

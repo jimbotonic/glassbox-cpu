@@ -161,6 +161,8 @@ One datapath row is about 94 px (Classic → Extended adds one: I/O PORT). One m
 | D22 | **Both columns stay aligned**, row for row, in every mode. | Asked for, and it reads better. The app needs a grid for it: today each column is a separate stack (`lib/ui/board/datapath.dart`), so rows only line up when panels have equal heights. |
 | D23 (proposed) | **No separate INTERRUPT panel: its state goes in the FLAGS box.** Next to C, Z and I it shows the pending request with its source (◂ timer, ◂ keypad), the vector, and "INT T3 of 5" while the sequence runs. | I is already a flag there, and this keeps 6 rows on each side: aligned columns with no extra height. The canvas draws a separate panel; to redraw if accepted. |
 | D24 (proposed) | **The microcode table shows T6–T7 only when Interrupts is On.** | Only `RTI` needs them. Without interrupts, the board stays exactly as tall as today. |
+| D25 | **TIMER is row 6, under Stack pointer, in every Extended board**, interrupts on or off. | Built (Dec 15). Extended only adds rows at the bottom of a column, so the first five panels stay where students know them. An earlier draft moved TIMER up a row when interrupts were on: set aside, panels never move. |
+| D26 | **In Extended, the display heads the I/O devices column.** Classic keeps it under the left column, with its red wire. | Built (Dec 15). On `main` the display sat under Stack pointer, so TIMER cost a row: Detailed view scrolled by 50 px at 1911 × 925. With the display beside, both datapath columns have six aligned rows (D22) and the board shows whole again. The display is port 0, so it belongs with the devices. |
 
 #### To reduce the scrolling that already exists (proposed)
 

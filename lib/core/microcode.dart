@@ -47,6 +47,8 @@ class Microcode {
   static final int _pi = ControlWord.pi.hex;
   static final int _di = ControlWord.di.hex;
   static final int _do = ControlWord.dout.hex;
+  static final int _to = ControlWord.to.hex;
+  static final int _ti = ControlWord.ti.hex;
 
   /// T0: MAR <- PC.  T1: IR <- RAM[MAR], PC++.
   static final List<int> fetch = List.unmodifiable([
@@ -140,6 +142,10 @@ class Microcode {
     Opcode.outPort: _immediate(_pi, [_ao | _di]),
     // ...or that device's value into A. IN sets no flags: only the ALU does.
     Opcode.inPort: _immediate(_pi, [_do | _ai]),
+    // A into the timer, which starts counting down from it...
+    Opcode.stt: List<int>.unmodifiable([_ao | _ti]),
+    // ...or the timer's count into A. Like IN, it sets no flags.
+    Opcode.ldt: List<int>.unmodifiable([_to | _ai]),
   });
 
   /// Whether the conditional jump [opcode] is taken with these flags, or

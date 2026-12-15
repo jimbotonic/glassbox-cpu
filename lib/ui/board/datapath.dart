@@ -177,6 +177,9 @@ class Datapath extends StatelessWidget {
           note: stackDepth == 0 ? t.stackEmpty : t.stackBytes(stackDepth),
           stubOnRight: true,
         ),
+      // Row 6, under the stack pointer, whatever else is switched on: a
+      // panel never moves when a mode or switch adds another.
+      if (extended) _timerModule(),
     ];
 
     final aluRole = _role(ControlWord.so, null);
@@ -216,15 +219,16 @@ class Datapath extends StatelessWidget {
         ],
       ),
       if (extended) _portModule(),
-      // Last on the right, level with the display's foot: it meets the bus
-      // high on its left side, and its wire to the display leaves lower down.
+      // Last on the right. In Classic it is level with the display's foot:
+      // it meets the bus high on its left side, and its wire to the display
+      // leaves lower down.
       _Module(
         name: t.outputRegister,
         value: cpu.outputRegister,
         role: _role(null, ControlWord.oi),
         idle: t.port(0),
         note: t.outputNote(_decoded(cpu.outputRegister)),
-        stubFromBottom: _outBusFromBottom,
+        stubFromBottom: extended ? null : _outBusFromBottom,
       ),
     ];
     final outActive = _on(ControlWord.oi);
@@ -235,9 +239,11 @@ class Datapath extends StatelessWidget {
         _BusHeader(info: info),
         const SizedBox(height: 10),
         // Both columns stretch to the taller one; the shorter spreads its
-        // gaps. The display ends the left column and the output register the
-        // right, bottoms level, so the red wire runs straight across from the
-        // register's left side, under the end of the bus line, to the display.
+        // gaps. In Classic the display ends the left column and the output
+        // register the right, bottoms level, so the red wire runs straight
+        // across from the register's left side, under the end of the bus
+        // line, to the display. In Extended both columns have six rows, row
+        // for row, and the display heads the devices column (port 0).
         Expanded(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -245,14 +251,15 @@ class Datapath extends StatelessWidget {
               Expanded(
                 child: _spread([
                   ...left,
-                  Padding(
-                    padding: const EdgeInsets.only(right: _stub),
-                    child: _Display(
-                      cpu: cpu,
-                      outputs: outputs,
-                      active: outActive,
+                  if (!extended)
+                    Padding(
+                      padding: const EdgeInsets.only(right: _stub),
+                      child: DisplayPanel(
+                        cpu: cpu,
+                        outputs: outputs,
+                        active: outActive,
+                      ),
                     ),
-                  ),
                 ]),
               ),
               Expanded(
@@ -277,22 +284,24 @@ class Datapath extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: _outBusFromBottom - 1.5),
+                              if (!extended)
+                                const SizedBox(height: _outBusFromBottom - 1.5),
                             ],
                           ),
                         ),
                         Expanded(child: _spread(right)),
                       ],
                     ),
-                    Positioned(
-                      left: -_stub,
-                      width: _stub + _spine + _stub,
-                      bottom: _outWireFromBottom - 6,
-                      height: 12,
-                      child: CustomPaint(
-                        painter: _DisplayWire(active: outActive),
+                    if (!extended)
+                      Positioned(
+                        left: -_stub,
+                        width: _stub + _spine + _stub,
+                        bottom: _outWireFromBottom - 6,
+                        height: 12,
+                        child: CustomPaint(
+                          painter: _DisplayWire(active: outActive),
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -328,6 +337,29 @@ class Datapath extends StatelessWidget {
       role: role,
       idle: 'PI · DI · DO',
       note: note,
+    );
+  }
+
+  /// The timer: blue when it drives the bus (LDT), orange when it loads
+  /// it (STT), yellow while it counts down.
+  Widget _timerModule() {
+    final stepped = info.step != null;
+    final role = _role(ControlWord.to, ControlWord.ti);
+    final t = tBoard;
+    return _Module(
+      name: t.timer,
+      value: cpu.timer,
+      role: role == BusRole.idle && stepped && cpu.timerCounted
+          ? BusRole.count
+          : role,
+      idle: t.timerIdle,
+      countText: '−1',
+      note: cpu.timerRequest
+          ? t.timerRequest
+          : cpu.timer == 0
+          ? t.timerStopped
+          : t.timerCounting(cpu.timer),
+      stubOnRight: true,
     );
   }
 
@@ -660,12 +692,13 @@ class _Flags extends StatelessWidget {
 
 /// What the person running the program sees: the output register as a
 /// big decimal number, and every value output so far.
-class _Display extends StatelessWidget {
+class DisplayPanel extends StatelessWidget {
   final Cpu cpu;
   final List<int> outputs;
   final bool active;
 
-  const _Display({
+  const DisplayPanel({
+    super.key,
     required this.cpu,
     required this.outputs,
     required this.active,

@@ -384,12 +384,7 @@ class _Fr implements EditorStrings {
     CpuMode.extended => 'Étendu',
   };
   @override
-  String modeDescription(CpuMode mode) => switch (mode) {
-    CpuMode.classic => '16 octets de RAM, opérandes de 4 bits, 11 instructions',
-    CpuMode.extended =>
-      "256 octets de RAM, opérandes de 8 bits, pile, ports d'E/S, "
-          '29 instructions',
-  };
+  String modeDescription(CpuMode mode) => mode.description;
 
   @override
   String get browserTitle => 'PROGRAMMES INTÉGRÉS';
@@ -661,11 +656,7 @@ class _De implements EditorStrings {
     CpuMode.extended => 'Erweitert',
   };
   @override
-  String modeDescription(CpuMode mode) => switch (mode) {
-    CpuMode.classic => '16 Byte RAM, 4-Bit-Operanden, 11 Befehle',
-    CpuMode.extended =>
-      '256 Byte RAM, 8-Bit-Operanden, Stapel, E/A-Ports, 29 Befehle',
-  };
+  String modeDescription(CpuMode mode) => mode.description;
 
   @override
   String get browserTitle => 'BEISPIELPROGRAMME';

@@ -63,6 +63,17 @@ class Cpu {
   /// Port selected by the last PI (Extended mode).
   int portRegister = 0;
 
+  /// The timer (Extended mode): counts down by one each clock cycle while
+  /// above 0. `STT` loads it from A; `STT` with 0 stops it.
+  int timer = 0;
+
+  /// Raised when [timer] counts down from 1 to 0, and held until the next
+  /// `STT` (TI) clears it. It cannot fire at reset, when the timer is 0.
+  bool timerRequest = false;
+
+  /// Whether the last [tick] counted the timer down.
+  bool timerCounted = false;
+
   // Flags
   bool carryFlag = false;
   bool zeroFlag = false;
@@ -127,6 +138,9 @@ class Cpu {
     sumRegister = 0;
     stackPointer = initialStackPointer;
     portRegister = 0;
+    timer = 0;
+    timerRequest = false;
+    timerCounted = false;
     carryFlag = false;
     zeroFlag = false;
     halted = false;
@@ -202,6 +216,9 @@ class Cpu {
     sumRegister = s._sumRegister;
     stackPointer = s._stackPointer;
     portRegister = s._portRegister;
+    timer = s._timer;
+    timerRequest = s._timerRequest;
+    timerCounted = s._timerCounted;
     io.restore(s._io);
     carryFlag = s._carryFlag;
     zeroFlag = s._zeroFlag;
@@ -280,6 +297,8 @@ class Cpu {
       bus = sumRegister;
     } else if (on(ControlWord.dout)) {
       bus = readPort(portRegister);
+    } else if (on(ControlWord.to)) {
+      bus = timer;
     } else {
       busActive = false; // nothing drives the bus; it keeps its last value
     }
@@ -302,6 +321,17 @@ class Cpu {
       zeroFlag = alu.value == 0;
     }
     if (on(ControlWord.hlt)) halted = true;
+
+    // 3. The timer counts the cycle, unless it was just loaded.
+    timerCounted = false;
+    if (on(ControlWord.ti)) {
+      timer = bus;
+      timerRequest = false;
+    } else if (timer > 0) {
+      timer--;
+      timerCounted = true;
+      if (timer == 0) timerRequest = true;
+    }
   }
 
   /// What the device at [port] drives onto the bus; port 0 is the output
@@ -337,6 +367,9 @@ class CpuSnapshot {
       _sumRegister = cpu.sumRegister,
       _stackPointer = cpu.stackPointer,
       _portRegister = cpu.portRegister,
+      _timer = cpu.timer,
+      _timerRequest = cpu.timerRequest,
+      _timerCounted = cpu.timerCounted,
       _io = cpu.io.save(),
       _carryFlag = cpu.carryFlag,
       _zeroFlag = cpu.zeroFlag,
@@ -360,6 +393,9 @@ class CpuSnapshot {
   final int _sumRegister;
   final int _stackPointer;
   final int _portRegister;
+  final int _timer;
+  final bool _timerRequest;
+  final bool _timerCounted;
   final List<Object?> _io;
   final bool _carryFlag;
   final bool _zeroFlag;

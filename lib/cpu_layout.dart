@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'core/io/ports_used.dart';
 import 'core/assembler.dart';
+import 'core/control_word.dart';
 import 'core/cpu.dart';
 import 'core/cpu_mode.dart';
 import 'core/step_info.dart';
@@ -196,11 +197,24 @@ class CPULayout extends StatelessWidget {
     final extended = cpu.mode == CpuMode.extended;
     final devicesBeside =
         extended && centreWidth(boardWidth) >= _devicesColumnFrom;
-    final devices = DevicesPanel(
-      cpu: cpu,
-      onKey: onKeypadKey,
-      hardware: hardware,
-      usedPorts: assembly == null ? null : portsUsed(assembly!, cpu.mode),
+    // In Extended the display (port 0) heads the devices: the datapath
+    // keeps two columns of six rows, the timer included.
+    final devices = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DisplayPanel(
+          cpu: cpu,
+          outputs: outputs,
+          active: info.step != null && ControlWord.oi.isActive(cpu.controlWord),
+        ),
+        const SizedBox(height: _gap),
+        DevicesPanel(
+          cpu: cpu,
+          onKey: onKeypadKey,
+          hardware: hardware,
+          usedPorts: assembly == null ? null : portsUsed(assembly!, cpu.mode),
+        ),
+      ],
     );
     // In the detailed view, at least as tall as the window allows: height
     // to spare goes to the datapath, whose cards grow a little. The simple

@@ -32,6 +32,11 @@ abstract class BoardStrings {
   String irExtended(String instruction, String? operandAddress);
   String irClassic(String instruction, int opcode, int operand);
   String get stackEmpty; // 'empty · grows down'
+  String get timer; // 'TIMER'
+  String get timerIdle; // '−1 per cycle'
+  String get timerStopped; // 'stopped · STT starts it'
+  String timerCounting(int cycles); // 'reaches 0 in 5 cycles'
+  String get timerRequest; // 'reached 0 · request held until STT'
   String stackBytes(int bytes); // '2 bytes on the stack'
   String aluNote(String operation, int value, bool carry);
   String outputNote(String value); // '42 · drives the display'
@@ -236,6 +241,17 @@ class _En implements BoardStrings {
       '$instruction · opcode $opcode · operand $operand';
   @override
   String get stackEmpty => 'empty · grows down';
+  @override
+  String get timer => 'TIMER';
+  @override
+  String get timerIdle => '−1 per cycle';
+  @override
+  String get timerStopped => 'stopped · STT starts it';
+  @override
+  String timerCounting(int cycles) =>
+      'reaches 0 in $cycles cycle${cycles == 1 ? '' : 's'}';
+  @override
+  String get timerRequest => 'reached 0 · request held until STT';
   @override
   String stackBytes(int bytes) =>
       '$bytes byte${bytes == 1 ? '' : 's'} on the stack';
@@ -599,6 +615,17 @@ class _Fr implements BoardStrings {
       '$instruction · opcode $opcode · opérande $operand';
   @override
   String get stackEmpty => 'vide · croît vers le bas';
+  @override
+  String get timer => 'MINUTERIE';
+  @override
+  String get timerIdle => '−1 par cycle';
+  @override
+  String get timerStopped => 'arrêtée · STT la lance';
+  @override
+  String timerCounting(int cycles) =>
+      'atteint 0 dans $cycles cycle${cycles == 1 ? '' : 's'}';
+  @override
+  String get timerRequest => 'arrivée à 0 · requête tenue jusqu’au STT';
   @override
   String stackBytes(int bytes) =>
       '$bytes octet${bytes == 1 ? '' : 's'} sur la pile';
@@ -971,6 +998,17 @@ class _De implements BoardStrings {
       '$instruction · Opcode $opcode · Operand $operand';
   @override
   String get stackEmpty => 'leer · wächst nach unten';
+  @override
+  String get timer => 'TIMER';
+  @override
+  String get timerIdle => '−1 pro Takt';
+  @override
+  String get timerStopped => 'steht · STT startet ihn';
+  @override
+  String timerCounting(int cycles) =>
+      'erreicht 0 in $cycles Takt${cycles == 1 ? '' : 'en'}';
+  @override
+  String get timerRequest => 'bei 0 · Anforderung bis STT gehalten';
   @override
   String stackBytes(int bytes) => '$bytes Byte auf dem Stapel';
   @override

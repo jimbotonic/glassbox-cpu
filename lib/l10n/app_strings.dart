@@ -63,6 +63,7 @@ abstract class AppStrings {
   String flags(int carry, int zero); // 'flags C=0 Z=1'
   String get clockStopped;
   String get nothingThisCycle;
+  String get timerReachedZero; // 'TIMER 1 → 0: request raised'
   String port(int port, String name); // 'port 2 (LCD data)'
   String get fetchAddress; // purpose of T0
   String get fetchLoad; // purpose of T1
@@ -118,7 +119,8 @@ class _En implements AppStrings {
       '16 bytes of RAM, 4-bit operands, 11 instructions';
   @override
   String get extendedDescription =>
-      '256 bytes of RAM, 8-bit operands, stack, I/O ports, 29 instructions';
+      '256 bytes of RAM, 8-bit operands, stack, I/O ports, timer, '
+      '31 instructions';
   @override
   String get bytesUnit => 'B';
 
@@ -219,6 +221,8 @@ class _En implements AppStrings {
   @override
   String get nothingThisCycle => 'nothing to do this cycle';
   @override
+  String get timerReachedZero => 'TIMER 1 → 0: request raised';
+  @override
   String port(int port, String name) => 'port $port ($name)';
   @override
   String get fetchAddress => 'fetch: address of next instruction';
@@ -294,7 +298,7 @@ class _Fr implements AppStrings {
   @override
   String get extendedDescription =>
       '256 octets de RAM, opérandes de 8 bits, pile, ports d’E/S, '
-      '29 instructions';
+      'minuterie, 31 instructions';
   @override
   String get bytesUnit => 'o';
 
@@ -396,6 +400,8 @@ class _Fr implements AppStrings {
   @override
   String get nothingThisCycle => 'rien à faire pendant ce cycle';
   @override
+  String get timerReachedZero => 'MINUTERIE 1 → 0 : requête levée';
+  @override
   String port(int port, String name) => 'port $port ($name)';
   @override
   String get fetchAddress => 'lecture : adresse de l’instruction suivante';
@@ -470,7 +476,8 @@ class _De implements AppStrings {
   String get classicDescription => '16 Byte RAM, 4-Bit-Operanden, 11 Befehle';
   @override
   String get extendedDescription =>
-      '256 Byte RAM, 8-Bit-Operanden, Stapel, E/A-Ports, 29 Befehle';
+      '256 Byte RAM, 8-Bit-Operanden, Stapel, E/A-Ports, Timer, '
+      '31 Befehle';
   @override
   String get bytesUnit => 'B';
 
@@ -573,6 +580,8 @@ class _De implements AppStrings {
   String get clockStopped => 'Takt angehalten';
   @override
   String get nothingThisCycle => 'nichts zu tun in diesem Takt';
+  @override
+  String get timerReachedZero => 'TIMER 1 → 0: Anforderung gesetzt';
   @override
   String port(int port, String name) => 'Port $port ($name)';
   @override

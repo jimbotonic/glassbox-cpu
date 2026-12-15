@@ -37,6 +37,7 @@ const List<SignalGroup> _allGroups = [
     ControlWord.spo,
     ControlWord.so,
     ControlWord.dout,
+    ControlWord.to,
   ]),
   SignalGroup(SignalGroupKind.read, BusRole.read, [
     ControlWord.mi,
@@ -48,6 +49,7 @@ const List<SignalGroup> _allGroups = [
     ControlWord.j,
     ControlWord.pi,
     ControlWord.di,
+    ControlWord.ti,
   ]),
   SignalGroup(SignalGroupKind.counters, BusRole.count, [
     ControlWord.ce,
@@ -104,6 +106,8 @@ String wordNote(int word) {
       ? 'ALU'
       : on(ControlWord.dout)
       ? t.noteDevice
+      : on(ControlWord.to)
+      ? 'TIMER'
       : null;
   final readers = [
     if (on(ControlWord.mi)) 'MAR',
@@ -115,6 +119,7 @@ String wordNote(int word) {
     if (on(ControlWord.j)) 'PC',
     if (on(ControlWord.pi)) 'PORT',
     if (on(ControlWord.di)) t.noteDevice,
+    if (on(ControlWord.ti)) 'TIMER',
   ];
   return [
     if (source != null)

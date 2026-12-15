@@ -83,7 +83,13 @@ enum ControlSignal {
   di('DI'),
 
   // ? Device Out: the device at the selected port drives the bus
-  dout('DO');
+  dout('DO'),
+
+  // ? Timer Out: the timer's count drives the bus
+  to('TO'),
+
+  // ? Timer In: the timer loads the bus and clears its request
+  ti('TI');
 
   final String mnemonic;
   const ControlSignal(this.mnemonic);

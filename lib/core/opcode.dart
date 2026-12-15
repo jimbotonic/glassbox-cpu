@@ -115,7 +115,10 @@ enum Opcode {
   ),
   // `OUT` with a port number; plain `OUT` is port 0.
   outPort('OUT', usage: 'OUT port', extended: 0x18, operand: OperandKind.port),
-  inPort('IN', usage: 'IN port', extended: 0x19, operand: OperandKind.port);
+  inPort('IN', usage: 'IN port', extended: 0x19, operand: OperandKind.port),
+  // The timer: A starts or reloads it, or A reads it.
+  stt('STT', usage: 'STT', extended: 0x31),
+  ldt('LDT', usage: 'LDT', extended: 0x32);
 
   final String mnemonic;
   final String usage;
