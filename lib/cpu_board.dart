@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'core/assembler.dart';
 import 'core/cpu.dart';
 import 'core/cpu_mode.dart';
+import 'audio/buzzer_sound.dart';
+import 'core/io/buzzer.dart';
 import 'core/io/keypad.dart';
 import 'l10n/l10n.dart';
 import 'ui/hardware/hardware_controller.dart';
@@ -22,7 +24,11 @@ class CPUBoard extends StatefulWidget {
 }
 
 /// A state saved before a step, for step-back.
-typedef _HistoryEntry = ({CpuSnapshot snapshot, int outputCount});
+typedef _HistoryEntry = ({
+  CpuSnapshot snapshot,
+  int outputCount,
+  double elapsed,
+});
 
 class _CPUBoardState extends State<CPUBoard> {
   final Cpu cpu = Cpu();
@@ -58,6 +64,10 @@ class _CPUBoardState extends State<CPUBoard> {
   /// Every value written to the output register since the last reset.
   final List<int> outputs = [];
 
+  /// Clock time since the last reset, in seconds: each cycle counts one
+  /// clock period at the speed it ran at, whether run or stepped.
+  double elapsed = 0;
+
   // View
   bool detailedView = true;
 
@@ -65,10 +75,13 @@ class _CPUBoardState extends State<CPUBoard> {
   void initState() {
     super.initState();
     cpu.onOutput = outputs.add;
+    BuzzerSound.muted.addListener(_syncSound);
   }
 
   @override
   void dispose() {
+    BuzzerSound.muted.removeListener(_syncSound);
+    _sound.dispose();
     hardware.dispose();
     clockTimer?.cancel();
     singleStepTimer?.cancel();
@@ -93,6 +106,7 @@ class _CPUBoardState extends State<CPUBoard> {
     _stopClock();
     history.clear();
     outputs.clear();
+    elapsed = 0;
   }
 
   void _onAssemble(AssemblyResult? result) {
@@ -115,6 +129,16 @@ class _CPUBoardState extends State<CPUBoard> {
       breakpoints = {};
       cursorAddress = null;
       cpu.setMode(mode);
+    });
+  }
+
+  /// Fits or removes the interrupt hardware. The program stays in RAM and
+  /// restarts.
+  void _onInterruptsChanged(bool on) {
+    if (on == cpu.interrupts) return;
+    setState(() {
+      _clearRun();
+      cpu.setInterrupts(on);
     });
   }
 
@@ -212,9 +236,15 @@ class _CPUBoardState extends State<CPUBoard> {
 
   /// Saves the state for step-back, then runs [advance] on the CPU.
   void _advance(void Function() advance) {
-    history.add((snapshot: cpu.snapshot(), outputCount: outputs.length));
+    history.add((
+      snapshot: cpu.snapshot(),
+      outputCount: outputs.length,
+      elapsed: elapsed,
+    ));
     if (history.length > _historyLimit) history.removeAt(0);
+    final before = cpu.cycles;
     advance();
+    elapsed += (cpu.cycles - before) / clockSpeed;
   }
 
   void _onStepBack() {
@@ -224,12 +254,25 @@ class _CPUBoardState extends State<CPUBoard> {
       final entry = history.removeLast();
       cpu.restore(entry.snapshot);
       outputs.removeRange(entry.outputCount, outputs.length);
+      elapsed = entry.elapsed;
       clockHigh = false;
     });
   }
 
+  /// The buzzer's note as sound.
+  final _sound = BuzzerSound();
+
+  void _syncSound() => _sound.update(
+    note: cpu.io.device<Buzzer>()?.note ?? 0,
+    running: isRunning && !cpu.halted,
+  );
+
   @override
   Widget build(BuildContext context) {
+    // After this frame: the clock and the steps all rebuild the board.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _syncSound();
+    });
     return Scaffold(
       backgroundColor: Glass.ground,
       body: CPULayout(
@@ -239,6 +282,7 @@ class _CPUBoardState extends State<CPUBoard> {
         clockHigh: clockHigh,
         isRunning: isRunning,
         clockSpeed: clockSpeed,
+        elapsed: elapsed,
         detailedView: detailedView,
         highlightAddress: _highlightAddress,
         onClockToggle: _onClockToggle,
@@ -260,6 +304,7 @@ class _CPUBoardState extends State<CPUBoard> {
         },
         onReset: _onReset,
         onModeChanged: _onModeChanged,
+        onInterruptsChanged: _onInterruptsChanged,
         onDetailedViewChanged: (detailed) {
           setState(() => detailedView = detailed);
         },

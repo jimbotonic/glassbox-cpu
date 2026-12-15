@@ -18,6 +18,7 @@ class TopBar extends StatelessWidget {
   final bool detailed;
   final ValueChanged<bool> onDetailedChanged;
   final VoidCallback onAbout;
+  final VoidCallback onManual;
 
   final bool clockHigh;
   final bool isRunning;
@@ -32,6 +33,16 @@ class TopBar extends StatelessWidget {
   final VoidCallback onReset;
   final ValueChanged<Lang> onLangChanged;
 
+  /// Run counter since the last reset: clock cycles, instructions
+  /// completed, and clock time in seconds.
+  final int cycles;
+  final int instructions;
+  final double elapsed;
+
+  /// The Interrupts switch, shown in Extended only.
+  final bool interrupts;
+  final ValueChanged<bool> onInterruptsChanged;
+
   const TopBar({
     super.key,
     required this.mode,
@@ -39,6 +50,7 @@ class TopBar extends StatelessWidget {
     required this.detailed,
     required this.onDetailedChanged,
     required this.onAbout,
+    required this.onManual,
     required this.clockHigh,
     required this.isRunning,
     required this.halted,
@@ -51,6 +63,11 @@ class TopBar extends StatelessWidget {
     required this.onRunToCursor,
     required this.onReset,
     required this.onLangChanged,
+    required this.cycles,
+    required this.instructions,
+    required this.elapsed,
+    required this.interrupts,
+    required this.onInterruptsChanged,
   });
 
   /// Selectable clock speeds in Hz, on a 1-2-5 log scale.
@@ -118,7 +135,7 @@ class TopBar extends StatelessWidget {
     ],
   );
 
-  /// Machine and view switches, and the About button.
+  /// Machine and view switches, the manual (?) and About (i) buttons.
   List<Widget> _switches(AppStrings t, {bool compact = false}) => [
     Tooltip(
       message: t.modeTooltip(
@@ -145,6 +162,30 @@ class TopBar extends StatelessWidget {
         selectedText: Glass.driveChip,
       ),
     ),
+    if (mode == CpuMode.extended) ...[
+      SizedBox(width: compact ? 8 : 12),
+      Tooltip(
+        message: t.interruptsTooltip,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(compact ? 'INT' : t.interrupts, style: Glass.note),
+            const SizedBox(width: 6),
+            GlassSegmented<bool>(
+              semanticLabel: t.interrupts,
+              options: [
+                (false, t.interruptsOff, null),
+                (true, t.interruptsOn, null),
+              ],
+              value: interrupts,
+              onChanged: onInterruptsChanged,
+              selectedFill: const Color(0xFF3A2A12),
+              selectedText: Glass.count,
+            ),
+          ],
+        ),
+      ),
+    ],
     SizedBox(width: compact ? 8 : 12),
     GlassSegmented<bool>(
       semanticLabel: t.view,
@@ -161,50 +202,73 @@ class TopBar extends StatelessWidget {
     ),
     const SizedBox(width: 8),
     GlassButton(
-      icon: FluentIcons.info_24_regular,
-      tooltip: t.aboutTooltip,
-      onPressed: onAbout,
+      icon: FluentIcons.question_circle_24_regular,
+      tooltip: t.manualTooltip,
+      onPressed: onManual,
     ),
+    // Compact: About is reached from the manual, so the bar keeps the width
+    // it had before the ? button.
+    if (!compact) ...[
+      const SizedBox(width: 6),
+      GlassButton(
+        icon: FluentIcons.info_24_regular,
+        tooltip: t.aboutTooltip,
+        onPressed: onAbout,
+      ),
+    ],
   ];
 
-  Widget _controls(AppStrings t) => Wrap(
-    spacing: 6,
-    runSpacing: 6,
-    children: [
-      GlassButton(
-        icon: FluentIcons.arrow_previous_24_regular,
-        tooltip: t.stepBackTooltip,
-        onPressed: onStepBack,
-      ),
-      GlassButton(
-        label: t.step,
-        detail: t.stepCycle,
-        tooltip: t.stepCycleTooltip,
-        onPressed: onStep,
-      ),
-      GlassButton(
-        label: t.step,
-        detail: t.stepInstruction,
-        tooltip: t.stepInstructionTooltip,
-        onPressed: onInstructionStep,
-      ),
-      GlassButton(
-        label: isRunning ? t.pause : t.run,
-        icon: isRunning
-            ? FluentIcons.pause_24_filled
-            : FluentIcons.play_24_filled,
-        primary: true,
-        tooltip: t.runTooltip,
-        onPressed: onRunToggle,
-      ),
-      GlassButton(
-        label: t.runToCursor,
-        tooltip: t.runToCursorTooltip,
-        onPressed: onRunToCursor,
-      ),
-      GlassButton(label: t.reset, tooltip: t.resetTooltip, onPressed: onReset),
-    ],
-  );
+  /// The execution buttons: one line in [row], else wrapping. A one-line
+  /// bar uses [row] because Wrap leaves its spacing out of its intrinsic
+  /// width, and FirstThatFits chooses a layout by that width.
+  Widget _controls(AppStrings t, {bool row = false}) {
+    final buttons = _controlButtons(t);
+    if (!row) return Wrap(spacing: 6, runSpacing: 6, children: buttons);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < buttons.length; i++) ...[
+          if (i > 0) const SizedBox(width: 6),
+          buttons[i],
+        ],
+      ],
+    );
+  }
+
+  List<Widget> _controlButtons(AppStrings t) => [
+    GlassButton(
+      icon: FluentIcons.arrow_previous_24_regular,
+      tooltip: t.stepBackTooltip,
+      onPressed: onStepBack,
+    ),
+    GlassButton(
+      label: t.step,
+      detail: t.stepCycle,
+      tooltip: t.stepCycleTooltip,
+      onPressed: onStep,
+    ),
+    GlassButton(
+      label: t.step,
+      detail: t.stepInstruction,
+      tooltip: t.stepInstructionTooltip,
+      onPressed: onInstructionStep,
+    ),
+    GlassButton(
+      label: isRunning ? t.pause : t.run,
+      icon: isRunning
+          ? FluentIcons.pause_24_filled
+          : FluentIcons.play_24_filled,
+      primary: true,
+      tooltip: t.runTooltip,
+      onPressed: onRunToggle,
+    ),
+    GlassButton(
+      label: t.runToCursor,
+      tooltip: t.runToCursorTooltip,
+      onPressed: onRunToCursor,
+    ),
+    GlassButton(label: t.reset, tooltip: t.resetTooltip, onPressed: onReset),
+  ];
 
   Widget _clock(
     BuildContext context,
@@ -273,6 +337,34 @@ class TopBar extends StatelessWidget {
     ],
   );
 
+  Widget _counter(AppStrings t) => Tooltip(
+    message: t.counterTooltip,
+    child: RunCounter(
+      cells: [
+        (t.counterCycles, '$cycles', '0000000'),
+        (t.counterInstructions, '$instructions', '000000'),
+        (
+          t.counterElapsed,
+          formatElapsed(elapsed),
+          '00:00${tApp.decimalSeparator}0',
+        ),
+      ],
+    ),
+  );
+
+  /// [seconds] of clock time as `mm:ss.t`, or `h:mm:ss` from one hour on;
+  /// the decimal separator follows the language.
+  static String formatElapsed(double seconds) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    final tenths = (seconds * 10).floor();
+    final whole = tenths ~/ 10;
+    if (whole >= 3600) {
+      return '${whole ~/ 3600}:${two(whole ~/ 60 % 60)}:${two(whole % 60)}';
+    }
+    return '${two(whole ~/ 60)}:${two(whole % 60)}'
+        '${tApp.decimalSeparator}${tenths % 10}';
+  }
+
   /// Everything on one line, for wide windows.
   Widget _oneRow(
     BuildContext context, {
@@ -285,9 +377,11 @@ class TopBar extends StatelessWidget {
       children: [
         _title(tagline: tagline),
         SizedBox(width: gap),
-        _controls(t),
+        _controls(t, row: true),
         SizedBox(width: gap),
         _clock(context, t, compact: true, bare: compact),
+        SizedBox(width: gap),
+        _counter(t),
         SizedBox(width: gap),
         const Spacer(),
         ..._switches(t, compact: compact),
@@ -309,9 +403,66 @@ class TopBar extends StatelessWidget {
           spacing: 24,
           runSpacing: 10,
           crossAxisAlignment: WrapCrossAlignment.center,
-          children: [_controls(t), _clock(context, t)],
+          children: [_controls(t), _clock(context, t), _counter(t)],
         ),
       ],
     );
   }
+}
+
+/// A row of small labelled values in one frame, e.g. Cycles 99 · Instructions
+/// 30. Each cell is `(label, value, widest)`: the value keeps the width of
+/// `widest` in the same font, so the bar does not shift as numbers grow.
+class RunCounter extends StatelessWidget {
+  const RunCounter({super.key, required this.cells});
+
+  final List<(String, String, String)> cells;
+
+  static const _value = TextStyle(
+    fontFamily: Glass.mono,
+    fontSize: 14,
+    fontWeight: FontWeight.w700,
+    color: Glass.text,
+  );
+  static const _label = TextStyle(color: Glass.muted, fontSize: 11);
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: Glass.ground,
+      border: Border.all(color: Glass.border),
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < cells.length; i++)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: i == 0
+                ? null
+                : const BoxDecoration(
+                    border: Border(left: BorderSide(color: Glass.borderSoft)),
+                  ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(cells[i].$1, style: _label, maxLines: 1),
+                Stack(
+                  children: [
+                    // Holds the cell at its widest value's width.
+                    Opacity(
+                      opacity: 0,
+                      child: Text(cells[i].$3, style: _value, maxLines: 1),
+                    ),
+                    Text(cells[i].$2, style: _value, maxLines: 1),
+                  ],
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
 }

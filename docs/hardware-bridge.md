@@ -22,6 +22,7 @@ GlassBox can mirror its I/O ports to a real board, so a program that writes to t
 | SSD1306 128×64 OLED                    | 0, 1–2, 3–4 | I2C  | Address 0x3C. Shows port 0, the LCD text and the matrix. Detected at boot. |
 | MAX7219 8×8 LED matrix module          | 3–4         | SPI  | Not detectable: set `USE_MATRIX` / pass `--matrix`.      |
 | 4×4 membrane keypad                    | 5           | GPIO | Not detectable: set `USE_KEYPAD` / pass `--keypad`.      |
+| Passive piezo buzzer                   | 6           | GPIO | Not detectable: set `USE_BUZZER` / pass `--buzzer`. A *passive* buzzer: an active one only beeps at its own pitch. |
 
 Any subset works. A board with only an OLED still shows everything; the board reports what it has when GlassBox connects.
 
@@ -42,6 +43,7 @@ Keypad pins are listed left to right as they leave a standard membrane keypad: f
 | MAX7219 CS     | 10         | 10     | 5            | GP17       | GPIO8 CE0 (pin 24)              |
 | Keypad rows 1–4 | 9, 8, 7, 6 | 9, 8, 7, 6 | 13, 14, 27, 26 | GP6–GP9 | GPIO 5, 6, 13, 19              |
 | Keypad cols 1–4 | 5, 4, 3, 2 | 5, 4, 3, 2 | 25, 33, 32, 4  | GP10–GP13 | GPIO 12, 16, 20, 21          |
+| Buzzer (+ leg; − to GND) | A0  | A0     | 19             | GP15       | GPIO18 (pin 12), `--buzzer-pin` |
 
 The Arduino pins are at the top of the sketch; the Raspberry Pi ones are command-line options.
 

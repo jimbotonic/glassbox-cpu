@@ -17,6 +17,7 @@ Live demo: [glassbox.dubuisson.ch](https://glassbox.dubuisson.ch)
   - [Classic instructions](#classic-instructions)
   - [Extended instructions](#extended-instructions)
   - [I/O ports](#io-ports)
+  - [Timer and interrupts](#timer-and-interrupts)
 - [Writing Assembly Programs](#writing-assembly-programs)
 - [Built-in Programs](#built-in-programs)
 - [Real Hardware](#real-hardware)
@@ -66,7 +67,7 @@ Everything is translated: controls and tooltips, the step narration, panels and 
 The chip in the editor header switches between two machines. Switching clears RAM.
 
 - **Classic** (the default) is the 8-bit breadboard computer popularised by Ben Eater: 16 bytes of RAM, a 4-bit program counter, and eleven one-byte instructions with the operand in the low nibble.
-- **Extended** keeps the same bus and fetch cycle, widened to 256 bytes of RAM with an 8-bit PC, MAR and stack pointer. Opcodes are a whole byte, followed by an operand byte when the instruction takes one. It adds logic and shift operations, compare, a stack with subroutine calls, indexed loads and I/O ports.
+- **Extended** keeps the same bus and fetch cycle, widened to 256 bytes of RAM with an 8-bit PC, MAR and stack pointer. Opcodes are a whole byte, followed by an operand byte when the instruction takes one. It adds logic and shift operations, compare, a stack with subroutine calls, indexed loads, I/O ports and a hardware timer. An **Interrupts** switch, in Extended only, adds 6502-style interrupts.
 
 ## CPU Architecture
 
@@ -75,11 +76,12 @@ The chip in the editor header switches between two machines. Switching clears RA
 | **A**     | 8-bit   | 8-bit    | Accumulator; the ALU's first input and destination            |
 | **B**     | 8-bit   | 8-bit    | The ALU's second input; ALU instructions load it from RAM     |
 | **ALU**   | add/sub | + AND, OR, XOR, shifts | Computes from A and B                          |
-| **Flags** | C, Z    | C, Z     | Carry (carry out, or borrow on subtract) and Zero, latched on `FI` |
+| **Flags** | C, Z    | C, Z (+ I) | Carry (carry out, or borrow on subtract) and Zero, latched on `FI`; I (interrupts allowed) with the Interrupts switch on |
 | **PC**    | 4-bit   | 8-bit    | Program counter                                               |
 | **MAR**   | 4-bit   | 8-bit    | Memory address register                                       |
 | **IR**    | 8-bit   | 8-bit    | Instruction register                                          |
 | **SP**    | –       | 8-bit    | Stack pointer; the stack grows down from 0xFF                 |
+| **TIMER** | –       | 8-bit    | Counts down once per clock cycle; raises a request at 0       |
 | **RAM**   | 16 B    | 256 B    | 8-bit words                                                   |
 | **OUT**   | 8-bit   | 8-bit    | Output register, shown on the display (port 0)                |
 | **Bus**   | 8-bit   | 8-bit    | Shared by all components; one driver per step                 |
@@ -122,6 +124,10 @@ Added in Extended mode. Addresses and values are a full byte; immediates range f
 | **CALL**                 | 0x22        | `CALL addr` | Push the return address and jump                         |       |
 | **RET**                  | 0x23        | `RET`       | Return from the subroutine                               |       |
 | **LDA [B]**              | 0x30        | `LDA [B]`   | A = RAM[B] (arrays, strings)                             |       |
+| **STA [B]**              | 0x36        | `STA [B]`   | RAM[B] = A (fill arrays, buffers)                        |       |
+| **STT** / **LDT**        | 0x31 / 0x32 | `STT`       | Timer = A (0 stops it; clears its request) / A = timer   |       |
+| **EI** / **DI**          | 0x33 / 0x34 | `EI`        | I = 1 / I = 0: allow or block interrupts (switch on)     | I     |
+| **RTI**                  | 0x35        | `RTI`       | Return from an interrupt: pull the flags, then PC (switch on) | C, Z, I |
 
 The ALU always works on A and B, so ADD, SUB, AND, OR, XOR, CMP, ADI and SBI overwrite B.
 
@@ -137,14 +143,29 @@ The ALU always works on A and B, so ADD, SUB, AND, OR, XOR, CMP, ADI and SBI ove
 | 3    | LED matrix 8×8: row       | out       | Selects the row (0–7) for the next data byte                           |
 | 4    | LED matrix 8×8: data      | out       | The row's LEDs, bit 7 on the left; the next row is selected after it   |
 | 5    | Keypad 4×4                | in        | ASCII of the last key pressed (`0`–`9`, `A`–`D`, `*`, `#`), read once; 0 if none |
+| 6    | Buzzer                    | out       | A note until the next write: 0 silent, 1–127 MIDI note (60 = C4, 69 = A4 at 440 Hz). Sound in the web version |
 
 Like the real HD44780, the LCD starts with its display off: send `0x38` and `0x0C` first.
+
+### Timer and interrupts
+
+`STT` loads the timer from A; it counts down once per clock cycle, so a program runs the same at every clock speed. When it goes from 1 to 0 it raises a request, held until the next `STT`. A program can poll it with `LDT`, or switch **Interrupts** on in the top bar (Extended only) and let it call a handler.
+
+Interrupts follow the **6502** convention: between two instructions, if I = 1 and a source asks, the interrupt sequence (5 cycles) replaces the fetch. It pushes PC, then the flags byte (C bit 0, Z bit 1, I bit 2), clears I and jumps to the source's handler; `RTI` pulls the flags, then PC. Saving the flags keeps a `CMP` result intact for the `JZ` after it. Unlike the 6502, I = 1 means *allowed*. A and B are the handler's to save.
+
+| Source | Handler | Request raised                         | Request cleared  |
+| ------ | ------- | -------------------------------------- | ---------------- |
+| Timer  | 0x10    | Timer goes from 1 to 0                 | `STT`            |
+| Keypad | 0x14    | A key waits, after `OUT 5` with 1      | `IN 5` reads it  |
+
+The timer goes first when both ask. I is 0 after Reset, so nothing interrupts a program before its `EI`; interrupts do not nest. `.org addr` places a handler: the assembler fills the gap with zeros. With the switch off, `EI`, `DI` and `RTI` are assembler errors.
 
 ## Writing Assembly Programs
 
 Each line is `[label:] [instruction | directive] [; comment]`.
 
 - **Operands** may be decimal, hex (`0x1F`), binary (`0b1010`), a character (`'A'`), or a label or constant name. A leading `#` is optional.
+- A label or constant name may take an **offset**: `table+2`, `patch+1` (the operand byte of the instruction labelled `patch`).
 - **Labels** (`loop:`) name the address of the next instruction or data byte.
 - **`.equ NAME value`** defines a named constant.
 - **`.db`** places data bytes: values, labels, strings (`"Hello"`) or characters.
@@ -171,11 +192,14 @@ one:   .db 1       ; Constant 1
 | Category       | Programs                                                                                          |
 | -------------- | ------------------------------------------------------------------------------------------------- |
 | Beginner       | Counter (0–255), Binary Blinker                                                                   |
-| Arithmetic     | Fibonacci Sequence, Powers of 2, Triangle Numbers, Square Numbers, Multiplication (7 × 3)         |
+| Arithmetic     | Fibonacci Sequence, Powers of 2, Triangle Numbers, Square Numbers, Multiplication (7 × 3), Overflow (200 + 100) |
 | Control Flow   | Countdown from 10, Countdown (labels & data)                                                      |
 | Patterns       | Even Numbers, Multiples of 5, Alternating Pattern                                                 |
 | Extended CPU   | Countdown (immediates & JNZ), Hello (string with LDA [B]), Stack reverse (PUSH / POP), Multiply (CALL, shifts, AND), Bouncing bit (SHL / SHR) |
 | I/O devices    | LCD: Hello, world · LCD: custom character · LED matrix: smiley · Keypad echo                      |
+| Timer & interrupts | Timer: polling (LDT) · Timer interrupt (ticker) · Keypad interrupt · Reaction tester (buzzer) · Stopwatch (LCD) · Two tasks (scheduler) |
+| Algorithms     | Binary to decimal (LCD) · Caesar cipher (LCD) · Bubble sort (self-modifying)                      |
+| Games & projects | Code lock (keypad) · Guess the number (keypad) · Lunar landing (Apollo 11) · Snake (LED matrix) · DSKY: VERB and NOUN (Apollo) · 1202 alarm (Apollo 11) |
 
 ## Real Hardware
 
@@ -206,7 +230,7 @@ In Extended mode the operand is the byte after the opcode, so an execute step re
 | AI     | A in                       | AO     | A out                           |
 | BI     | B in                       | SO     | ALU (sum) out                   |
 
-Extended mode adds twelve signals: **BO** (B out), **SPO** (stack pointer out), **SP+** / **SP−** (stack pointer up / down), the ALU selects **AN**, **OR**, **XR**, **SL**, **SR**, and the I/O signals **PI** (port register in), **DI** (device in) and **DO** (device out).
+Extended mode adds fourteen signals: **BO** (B out), **SPO** (stack pointer out), **SP+** / **SP−** (stack pointer up / down), the ALU selects **AN**, **OR**, **XR**, **SL**, **SR**, the I/O signals **PI** (port register in), **DI** (device in) and **DO** (device out), and the timer's **TO** (timer out) and **TI** (timer in). The Interrupts switch adds five more: **FO** / **FB** (flags out / in from the bus), **VO** (handler address out), **IE** / **ID** (I = 1 / I = 0). From bit 32 on, a control word no longer fits the 32 bits that bitwise operators keep on the web, so the simulator builds words with `+` and tests a signal arithmetically.
 
 ### Microcode
 
@@ -220,6 +244,17 @@ ADD addr (Classic)            CALL addr (Extended)
   T3: RO|BI                     T3: CO|RI|SP−    ; save PC, SP − 1
   T4: SO|AI|FI                  T4: CO|MI        ; operand address → MAR
                                 T5: RO|J         ; jump to operand
+```
+
+The interrupt sequence and `RTI`, with the Interrupts switch on (T0–T1 of `RTI` are the fetch):
+
+```
+INT (replaces a fetch)          RTI
+  T0: SPO|MI                      T2: SP+
+  T1: CO|RI|SP−    ; push PC      T3: SPO|MI
+  T2: SPO|MI                      T4: RO|FB|SP+    ; pull flags
+  T3: FO|RI|SP−    ; push flags   T5: SPO|MI
+  T4: VO|J|ID      ; to handler   T6: RO|J         ; pull PC
 ```
 
 ## Getting Started

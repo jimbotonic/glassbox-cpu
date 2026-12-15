@@ -53,12 +53,15 @@ void main() {
       expect(cpu.ram.length, 16);
     });
 
-    test('Extended has 29 instructions, Classic 11', () {
-      expect(Opcode.forMode(extended), hasLength(29));
-      expect(Opcode.forMode(CpuMode.classic), hasLength(11));
-      final codes = Opcode.values.map((op) => op.extended).toSet();
-      expect(codes, hasLength(Opcode.values.length), reason: 'unique codes');
-    });
+    test(
+      'Extended has 35 instructions (32 without interrupts), Classic 11',
+      () {
+        expect(Opcode.forMode(extended), hasLength(35));
+        expect(Opcode.forMode(CpuMode.classic), hasLength(11));
+        final codes = Opcode.values.map((op) => op.extended).toSet();
+        expect(codes, hasLength(Opcode.values.length), reason: 'unique codes');
+      },
+    );
 
     test('Classic microcode never uses Extended-only signals', () {
       final classicMask = ControlWord.classic.fold(0, (m, w) => m | w.hex);
@@ -93,6 +96,19 @@ void main() {
       expect(assemble('lda [ b ]'), [0x30]);
     });
 
+    test('STA [B] stores A at the address in B', () {
+      expect(assemble('STA [B]'), [0x36]);
+      final cpu = Cpu(mode: extended)
+        ..load(
+          assemble(
+            'LDA addr\nSTA tmp\nLDB tmp\nLDI 42\nSTA [B]\nHLT\n'
+            'addr: .db 0x40\ntmp: .db 0',
+          ),
+        );
+      cpu.run();
+      expect(cpu.ram[0x40], 42);
+    });
+
     test('source map covers both bytes of an instruction', () {
       final result = Assembler(
         mode: extended,
@@ -106,7 +122,7 @@ void main() {
       expect(() => assemble('LDA 256'), throwsA(isA<AssemblerError>()));
       expect(() => assemble('LDI -129'), throwsA(isA<AssemblerError>()));
       expect(() => assemble('JMP -1'), throwsA(isA<AssemblerError>()));
-      expect(() => assemble('STA [B]'), throwsA(isA<AssemblerError>()));
+      expect(() => assemble('ADD [B]'), throwsA(isA<AssemblerError>()));
       expect(() => assemble('PUSH 3'), throwsA(isA<AssemblerError>()));
     });
 
@@ -136,9 +152,9 @@ void main() {
       );
       expect(lines, [
         'LDI #7',
-        '  ↳ operand',
+        '  └ operand',
         'LDA 0x20',
-        '  ↳ operand',
+        '  └ operand',
         'LDA [B]',
         'HLT',
       ]);
@@ -153,6 +169,7 @@ void main() {
       Opcode.ldb: 5,
       Opcode.sta: 5,
       Opcode.ldaIndexed: 4,
+      Opcode.staIndexed: 4,
       Opcode.add: 6,
       Opcode.cmp: 6,
       Opcode.adi: 5,
@@ -177,7 +194,12 @@ void main() {
           for (final z in [false, true]) {
             expect(
               Microcode.stepCount(op, mode: extended, carry: c, zero: z),
-              lessThanOrEqualTo(Microcode.maxStepCount(extended)),
+              lessThanOrEqualTo(
+                Microcode.maxStepCount(
+                  extended,
+                  interrupts: op.needsInterrupts,
+                ),
+              ),
             );
           }
         }

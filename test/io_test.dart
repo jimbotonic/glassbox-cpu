@@ -71,7 +71,7 @@ void main() {
       );
       expect(Disassembler.sweep([0x19, 5, 0x0F], mode: extended), [
         'IN 5',
-        '  ↳ operand',
+        '  └ operand',
         'HLT',
       ]);
     });

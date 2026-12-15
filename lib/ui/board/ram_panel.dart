@@ -100,6 +100,7 @@ class _RamPanelState extends State<RamPanel> {
         address: address,
         currentValue: cpu.ram[address],
         mode: cpu.mode,
+        interrupts: cpu.interrupts,
         onValueChanged: (value) => widget.onEdit(address, value),
       ),
     );
@@ -192,7 +193,7 @@ class _RamPanelState extends State<RamPanel> {
                     address: mode.hexAddress(a),
                     hex: Glass.hex2(value),
                     view: view,
-                    isOperand: !isData && decoded[a].startsWith('  ↳'),
+                    isOperand: !isData && decoded[a].startsWith('  └'),
                     isData: isData,
                     symbol: _symbol(a, assembly),
                     markers: markers,

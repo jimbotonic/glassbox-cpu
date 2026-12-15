@@ -7,6 +7,7 @@ enum IsaCard {
   // Extended only.
   ldb([Opcode.ldb]),
   ldaIndexed([Opcode.ldaIndexed]),
+  staIndexed([Opcode.staIndexed]),
   adi([Opcode.adi]),
   sbi([Opcode.sbi]),
   logic([Opcode.and, Opcode.or, Opcode.xor]),
@@ -18,6 +19,11 @@ enum IsaCard {
   ret([Opcode.ret]),
   outPort([Opcode.outPort]),
   inPort([Opcode.inPort]),
+  stt([Opcode.stt]),
+  ldt([Opcode.ldt]),
+  ei([Opcode.ei]),
+  di([Opcode.di]),
+  rti([Opcode.rti]),
   // Classic.
   nop([Opcode.nop]),
   hlt([Opcode.hlt]),
@@ -63,6 +69,8 @@ abstract class IsaStrings {
   String get catExtAlu;
   String get catExtJumps;
   String get catExtIo;
+  String get catExtTimer;
+  String get catExtIrq;
   String get catControl;
   String get catData;
   String get catArith;
@@ -97,6 +105,7 @@ abstract class IsaStrings {
   String get ruleEqu;
   String get ruleDb;
   String get ruleLiterals;
+  String get ruleOffset;
 
   /// The worked example: the same code in every language, comments
   /// translated.
@@ -104,7 +113,7 @@ abstract class IsaStrings {
   String get syntaxNote;
 
   /// RAM panel line for the operand byte after an Extended opcode.
-  String get operandRow; // '  ↳ operand'
+  String get operandRow; // '  └ operand'
 }
 
 /// The current language's instruction set text.
@@ -162,6 +171,10 @@ class _En implements IsaStrings {
   @override
   String get catExtIo => 'EXTENDED: I/O PORTS';
   @override
+  String get catExtTimer => 'EXTENDED: TIMER';
+  @override
+  String get catExtIrq => 'EXTENDED: INTERRUPTS';
+  @override
   String get catControl => 'CONTROL FLOW';
   @override
   String get catData => 'DATA MOVEMENT';
@@ -218,6 +231,14 @@ class _En implements IsaStrings {
       'B drives the bus into MAR (BO|MI), then RAM goes into A '
           '(RO|AI). Walks arrays and strings. One byte, no operand.',
       'A = RAM[B]',
+    ),
+    IsaCard.staIndexed => const IsaEntry(
+      'Indexed store - Stores A at the address held in B.',
+      'None ([B] is written in the source)',
+      'B drives the bus into MAR (BO|MI), then A goes into RAM '
+          '(AO|RI). Fills arrays, buffers and the heap. One byte, no '
+          'operand.',
+      'RAM[B] = A',
     ),
     IsaCard.adi => const IsaEntry(
       'Add Immediate - A = A + val.',
@@ -288,6 +309,44 @@ class _En implements IsaStrings {
           'into A (DO|AI). Sets no flags: test the value with CMP. '
           'A port with nothing connected reads 0.',
       'A = last key pressed, or 0',
+    ),
+    IsaCard.stt => const IsaEntry(
+      'Start the timer: load it from A.',
+      _none,
+      'A drives the bus into the timer (AO|TI), which then counts down '
+          'by one each clock cycle. Reaching 0 raises a request, held '
+          'until the next STT. STT with A = 0 stops the timer.',
+      'count down from A',
+    ),
+    IsaCard.ldt => const IsaEntry(
+      'Read the timer into A.',
+      _none,
+      'The timer drives the bus into A (TO|AI). Sets no flags: test the '
+          'value with CMP, or wait in a loop until it reaches 0.',
+      'A = cycles left',
+    ),
+    IsaCard.ei => const IsaEntry(
+      'Allow interrupts: I = 1.',
+      _none,
+      'Sets the I flag (IE). From the next instruction on, a timer or '
+          'keypad request runs the interrupt sequence instead of the fetch. '
+          'Only with the Interrupts switch on.',
+      'allow interrupts',
+    ),
+    IsaCard.di => const IsaEntry(
+      'Block interrupts: I = 0.',
+      _none,
+      'Clears the I flag (ID). Requests wait, held, until EI. Only with '
+          'the Interrupts switch on.',
+      'block interrupts',
+    ),
+    IsaCard.rti => const IsaEntry(
+      'Return from an interrupt handler.',
+      _none,
+      'Pulls the flags (C, Z and I) from the stack (RO|FB|SP+), then the '
+          'return address into PC (RO|J): the interrupted program goes on '
+          'as if nothing happened. 7 cycles.',
+      'back to the program',
     ),
     IsaCard.nop => const IsaEntry(
       'No Operation - Does nothing, uses one clock cycle.',
@@ -381,6 +440,7 @@ class _En implements IsaStrings {
     2 => ('Text LCD data', 'A character at the cursor, which moves on'),
     3 => ('LED matrix row', 'Selects the row (0-7) the next data byte lights'),
     4 => ('LED matrix data', 'Bit 7 = left LED; then the next row is selected'),
+    6 => ('Buzzer', 'A note until the next write: 0 silent, 60 = C4, 69 = A4'),
     _ => (
       'Keypad',
       "ASCII of the last key pressed ('0'-'9', 'A'-'D', '*', '#'), once; "
@@ -409,6 +469,10 @@ class _En implements IsaStrings {
   @override
   String get ruleLiterals => 'Hex, binary and character literals.';
   @override
+  String get ruleOffset =>
+      'A name plus or minus a number, e.g. the operand byte of a labelled '
+      'instruction.';
+  @override
   String get syntaxExample => _example(
     'constant: a name for a number',
     'label: a name for an address',
@@ -422,7 +486,7 @@ class _En implements IsaStrings {
       'first byte. Names are not case-sensitive.';
 
   @override
-  String get operandRow => '  ↳ operand';
+  String get operandRow => '  └ operand';
 }
 
 class _Fr implements IsaStrings {
@@ -460,6 +524,10 @@ class _Fr implements IsaStrings {
   String get catExtJumps => 'ÉTENDU : SAUTS ET PILE';
   @override
   String get catExtIo => "ÉTENDU : PORTS D'E/S";
+  @override
+  String get catExtTimer => 'ÉTENDU : MINUTERIE';
+  @override
+  String get catExtIrq => 'ÉTENDU : INTERRUPTIONS';
   @override
   String get catControl => 'FLUX DE CONTRÔLE';
   @override
@@ -517,6 +585,14 @@ class _Fr implements IsaStrings {
       'B pilote le bus vers le MAR (BO|MI), puis la RAM va dans A '
           "(RO|AI). Parcourt tableaux et chaînes. Un octet, pas d'opérande.",
       'A = RAM[B]',
+    ),
+    IsaCard.staIndexed => const IsaEntry(
+      "Rangement indexé - Range A à l'adresse contenue dans B.",
+      'Aucun ([B] est écrit dans le code source)',
+      'B pilote le bus vers le MAR (BO|MI), puis A va dans la RAM '
+          "(AO|RI). Remplit tableaux, tampons et tas. Un octet, pas "
+          "d'opérande.",
+      'RAM[B] = A',
     ),
     IsaCard.adi => const IsaEntry(
       'Addition immédiate - A = A + val.',
@@ -587,6 +663,46 @@ class _Fr implements IsaStrings {
           'vers A (DO|AI). Ne modifie aucun indicateur : tester la '
           "valeur avec CMP. Un port où rien n'est branché donne 0.",
       'A = dernière touche pressée, ou 0',
+    ),
+    IsaCard.stt => const IsaEntry(
+      'Lancer la minuterie : la charger depuis A.',
+      _none,
+      'A pilote le bus vers la minuterie (AO|TI), qui décompte ensuite '
+          'de un à chaque cycle d’horloge. Arrivée à 0, elle lève une '
+          'requête, tenue jusqu’au STT suivant. STT avec A = 0 l’arrête.',
+      'décompte depuis A',
+    ),
+    IsaCard.ldt => const IsaEntry(
+      'Lire la minuterie dans A.',
+      _none,
+      'La minuterie pilote le bus vers A (TO|AI). Ne touche pas aux '
+          'indicateurs : tester la valeur avec CMP, ou attendre en '
+          'boucle qu’elle arrive à 0.',
+      'A = cycles restants',
+    ),
+    IsaCard.ei => const IsaEntry(
+      'Autoriser les interruptions : I = 1.',
+      _none,
+      'Met l’indicateur I à 1 (IE). Dès l’instruction suivante, une '
+          'requête de la minuterie ou du clavier lance la séquence '
+          'd’interruption au lieu de la lecture. Seulement avec les '
+          'interruptions activées.',
+      'autoriser les interruptions',
+    ),
+    IsaCard.di => const IsaEntry(
+      'Bloquer les interruptions : I = 0.',
+      _none,
+      'Met l’indicateur I à 0 (ID). Les requêtes attendent, tenues, '
+          'jusqu’au EI. Seulement avec les interruptions activées.',
+      'bloquer les interruptions',
+    ),
+    IsaCard.rti => const IsaEntry(
+      'Retour d’une routine d’interruption.',
+      _none,
+      'Dépile les indicateurs (C, Z et I) (RO|FB|SP+), puis l’adresse de '
+          'retour dans PC (RO|J) : le programme interrompu reprend comme si '
+          'de rien n’était. 7 cycles.',
+      'retour au programme',
     ),
     IsaCard.nop => const IsaEntry(
       "Aucune opération - Ne fait rien, prend un cycle d'horloge.",
@@ -692,6 +808,11 @@ class _Fr implements IsaStrings {
       'Données matrice LED',
       'Bit 7 = LED de gauche ; puis la ligne suivante est choisie',
     ),
+    6 => (
+      'Buzzer',
+      'Une note jusqu’à la prochaine écriture : 0 silence, 60 = do4, '
+          '69 = la4',
+    ),
     _ => (
       'Clavier',
       "ASCII de la dernière touche pressée ('0'-'9', 'A'-'D', '*', '#'), "
@@ -722,6 +843,10 @@ class _Fr implements IsaStrings {
   @override
   String get ruleLiterals => 'Littéraux hexadécimaux, binaires et caractères.';
   @override
+  String get ruleOffset =>
+      "Un nom plus ou moins un nombre, par exemple l'octet d'opérande "
+      "d'une instruction étiquetée.";
+  @override
   String get syntaxExample => _example(
     'constante : un nom pour un nombre',
     'étiquette : un nom pour une adresse',
@@ -735,7 +860,7 @@ class _Fr implements IsaStrings {
       'et le premier octet de chaque ligne. Les noms ignorent la casse.';
 
   @override
-  String get operandRow => '  ↳ opérande';
+  String get operandRow => '  └ opérande';
 }
 
 class _De implements IsaStrings {
@@ -773,6 +898,10 @@ class _De implements IsaStrings {
   String get catExtJumps => 'ERWEITERT: SPRÜNGE & STAPEL';
   @override
   String get catExtIo => 'ERWEITERT: E/A-PORTS';
+  @override
+  String get catExtTimer => 'ERWEITERT: TIMER';
+  @override
+  String get catExtIrq => 'ERWEITERT: INTERRUPTS';
   @override
   String get catControl => 'PROGRAMMABLAUF';
   @override
@@ -831,6 +960,14 @@ class _De implements IsaStrings {
           '(RO|AI). Durchläuft Arrays und Zeichenketten. Ein Byte, kein '
           'Operand.',
       'A = RAM[B]',
+    ),
+    IsaCard.staIndexed => const IsaEntry(
+      'Indiziertes Speichern - Speichert A an der Adresse in B.',
+      'Keiner ([B] steht im Quelltext)',
+      'B treibt den Bus ins MAR (BO|MI), dann geht A in den RAM '
+          '(AO|RI). Füllt Arrays, Puffer und den Heap. Ein Byte, kein '
+          'Operand.',
+      'RAM[B] = A',
     ),
     IsaCard.adi => const IsaEntry(
       'Direkt addieren - A = A + val.',
@@ -903,6 +1040,45 @@ class _De implements IsaStrings {
           '(DO|AI). Setzt keine Flags: den Wert mit CMP prüfen. Ein Port '
           'ohne angeschlossenes Gerät liefert 0.',
       'A = zuletzt gedrückte Taste, oder 0',
+    ),
+    IsaCard.stt => const IsaEntry(
+      'Den Timer starten: aus A laden.',
+      _none,
+      'A treibt den Bus in den Timer (AO|TI), der dann mit jedem Takt um '
+          'eins herunterzählt. Bei 0 setzt er eine Anforderung, die bis '
+          'zum nächsten STT bleibt. STT mit A = 0 hält den Timer an.',
+      'ab A herunterzählen',
+    ),
+    IsaCard.ldt => const IsaEntry(
+      'Den Timer nach A lesen.',
+      _none,
+      'Der Timer treibt den Bus nach A (TO|AI). Setzt keine Flags: den '
+          'Wert mit CMP prüfen oder in einer Schleife warten, bis er 0 '
+          'erreicht.',
+      'A = verbleibende Takte',
+    ),
+    IsaCard.ei => const IsaEntry(
+      'Interrupts erlauben: I = 1.',
+      _none,
+      'Setzt das I-Flag (IE). Ab dem nächsten Befehl startet eine '
+          'Anforderung von Timer oder Tastatur die Interrupt-Folge statt '
+          'des Holens. Nur mit eingeschalteten Interrupts.',
+      'Interrupts erlauben',
+    ),
+    IsaCard.di => const IsaEntry(
+      'Interrupts sperren: I = 0.',
+      _none,
+      'Löscht das I-Flag (ID). Anforderungen warten, gehalten, bis EI. '
+          'Nur mit eingeschalteten Interrupts.',
+      'Interrupts sperren',
+    ),
+    IsaCard.rti => const IsaEntry(
+      'Rückkehr aus einer Interrupt-Routine.',
+      _none,
+      'Holt die Flags (C, Z und I) vom Stapel (RO|FB|SP+), dann die '
+          'Rücksprungadresse nach PC (RO|J): Das unterbrochene Programm '
+          'läuft weiter, als wäre nichts gewesen. 7 Takte.',
+      'zurück zum Programm',
     ),
     IsaCard.nop => const IsaEntry(
       'Keine Operation - Tut nichts, braucht einen Taktzyklus.',
@@ -1007,6 +1183,10 @@ class _De implements IsaStrings {
       'LED-Matrix Daten',
       'Bit 7 = linke LED; danach ist die nächste Zeile gewählt',
     ),
+    6 => (
+      'Summer',
+      'Ein Ton bis zum nächsten Schreiben: 0 still, 60 = C4, 69 = A4',
+    ),
     _ => (
       'Tastenfeld',
       "ASCII der zuletzt gedrückten Taste ('0'-'9', 'A'-'D', '*', '#'), "
@@ -1036,6 +1216,10 @@ class _De implements IsaStrings {
   @override
   String get ruleLiterals => 'Hex-, Binär- und Zeichenliterale.';
   @override
+  String get ruleOffset =>
+      'Ein Name plus oder minus eine Zahl, z. B. das Operandenbyte eines '
+      'Befehls mit Label.';
+  @override
   String get syntaxExample => _example(
     'Konstante: ein Name für eine Zahl',
     'Label: ein Name für eine Adresse',
@@ -1049,5 +1233,5 @@ class _De implements IsaStrings {
       'jeder Zeile. Bei Namen zählt Groß-/Kleinschreibung nicht.';
 
   @override
-  String get operandRow => '  ↳ Operand';
+  String get operandRow => '  └ Operand';
 }

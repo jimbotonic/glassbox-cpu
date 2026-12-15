@@ -34,7 +34,8 @@ enum HardwarePart {
   lcd,
   matrix,
   keypad,
-  oled;
+  oled,
+  buzzer;
 
   /// Name shown to the user, in the current language.
   String get label => tBoard.hardwarePart(name);

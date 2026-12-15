@@ -74,6 +74,13 @@ class InstructionSetDialog extends StatelessWidget {
             usage: 'LDA [B]',
             exampleCode: 'LDA [B]',
           ),
+          _InstructionInfo(
+            IsaCard.staIndexed,
+            mnemonic: 'STA [B]',
+            hex: '0x36',
+            usage: 'STA [B]',
+            exampleCode: 'STA [B]',
+          ),
         ]),
         const SizedBox(height: 16),
         _buildInstructionCategory(t.catExtAlu, const [
@@ -159,6 +166,47 @@ class InstructionSetDialog extends StatelessWidget {
           ),
         ]),
         const _PortMap(),
+        const SizedBox(height: 16),
+        _buildInstructionCategory(t.catExtTimer, const [
+          _InstructionInfo(
+            IsaCard.stt,
+            mnemonic: 'STT',
+            hex: '0x31',
+            usage: 'STT',
+            exampleCode: 'STT',
+          ),
+          _InstructionInfo(
+            IsaCard.ldt,
+            mnemonic: 'LDT',
+            hex: '0x32',
+            usage: 'LDT',
+            exampleCode: 'LDT',
+          ),
+        ]),
+        const SizedBox(height: 16),
+        _buildInstructionCategory(t.catExtIrq, const [
+          _InstructionInfo(
+            IsaCard.ei,
+            mnemonic: 'EI',
+            hex: '0x33',
+            usage: 'EI',
+            exampleCode: 'EI',
+          ),
+          _InstructionInfo(
+            IsaCard.di,
+            mnemonic: 'DI',
+            hex: '0x34',
+            usage: 'DI',
+            exampleCode: 'DI',
+          ),
+          _InstructionInfo(
+            IsaCard.rti,
+            mnemonic: 'RTI',
+            hex: '0x35',
+            usage: 'RTI',
+            exampleCode: 'RTI',
+          ),
+        ]),
       ],
     );
   }
@@ -542,6 +590,7 @@ class _PortMap extends StatelessWidget {
     (3, false),
     (4, false),
     (5, true),
+    (6, false),
   ];
 
   @override
@@ -631,12 +680,19 @@ class _SyntaxSection extends StatelessWidget {
     '.equ NAME value',
     '.db 1, 0x2A, \'A\', "HI"',
     '0x1F  0b101  \'A\'',
+    'name+1  name-1',
   ];
 
   @override
   Widget build(BuildContext context) {
     final t = tIsa;
-    final meanings = [t.ruleLabel, t.ruleEqu, t.ruleDb, t.ruleLiterals];
+    final meanings = [
+      t.ruleLabel,
+      t.ruleEqu,
+      t.ruleDb,
+      t.ruleLiterals,
+      t.ruleOffset,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

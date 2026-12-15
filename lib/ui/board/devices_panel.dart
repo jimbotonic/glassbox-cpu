@@ -1,4 +1,8 @@
+import '../../audio/buzzer_sound.dart';
+import '../../audio/tone.dart';
+import '../../core/io/buzzer.dart';
 import 'package:flutter/material.dart';
+import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../core/control_word.dart';
 import '../../core/cpu.dart';
@@ -24,11 +28,21 @@ class DevicesPanel extends StatelessWidget {
   /// The link to a real board mirroring these devices.
   final HardwareController hardware;
 
+  /// The ports the loaded program names in IN and OUT, or null when no
+  /// program is assembled: then every device shows.
+  final Set<int>? usedPorts;
+
+  /// Whether devices the program does not use show too. Shared by every
+  /// panel, so the choice survives the panel moving beside or under the
+  /// datapath.
+  static final showAll = ValueNotifier<bool>(false);
+
   const DevicesPanel({
     super.key,
     required this.cpu,
     required this.onKey,
     required this.hardware,
+    this.usedPorts,
   });
 
   /// What [device] does on the bus during the step just executed.
@@ -41,58 +55,104 @@ class DevicesPanel extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: showAll,
+    builder: (context, all, _) => _build(context, all),
+  );
+
+  Widget _build(BuildContext context, bool all) {
     final io = cpu.io;
-    final lcd = io.device<TextLcd>();
-    final matrix = io.device<LedMatrix>();
-    final keypad = io.device<Keypad>();
+    final used = usedPorts;
+    // A device shows when the program uses one of its ports.
+    T? shown<T extends IoDevice>() {
+      final device = io.device<T>();
+      if (device == null || all || used == null) return device;
+      return device.ports.any(used.contains) ? device : null;
+    }
+
+    final lcd = shown<TextLcd>();
+    final matrix = shown<LedMatrix>();
+    final keypad = shown<Keypad>();
+    final buzzer = shown<Buzzer>();
     final t = tBoard;
+    final hidden =
+        used != null &&
+        [
+          io.device<TextLcd>(),
+          io.device<LedMatrix>(),
+          io.device<Keypad>(),
+          io.device<Buzzer>(),
+        ].any((d) => d != null && !d.ports.any(used.contains));
 
     return GlassPanel(
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Text(t.ioDevices, style: Glass.panelTitle),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  t.ioDevicesNote,
-                  style: Glass.note,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 10),
-              _HardwareButton(hardware: hardware),
-            ],
+          // The note gives way first, then the title gets smaller: the
+          // header fits the 400 px devices column in every language.
+          TitleRow(
+            name: Text(t.ioDevices, style: Glass.panelTitle),
+            role: Text(
+              t.ioDevicesNote,
+              style: Glass.note,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            value: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (hidden) ...[
+                  GlassButton(
+                    icon: all
+                        ? FluentIcons.eye_off_24_regular
+                        : FluentIcons.eye_24_regular,
+                    height: 32,
+                    tooltip: all
+                        ? t.devicesShowUsedTooltip
+                        : t.devicesShowAllTooltip,
+                    onPressed: () => showAll.value = !all,
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                _HardwareButton(hardware: hardware),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              if (lcd != null)
-                _DeviceCard(
-                  device: lcd,
-                  role: _role(lcd),
-                  child: _LcdView(lcd: lcd),
-                ),
-              if (keypad != null)
-                _DeviceCard(
-                  device: keypad,
-                  role: _role(keypad),
-                  child: _KeypadView(keypad: keypad, onKey: onKey),
-                ),
-              if (matrix != null)
-                _DeviceCard(
-                  device: matrix,
-                  role: _role(matrix),
-                  child: _MatrixView(matrix: matrix),
-                ),
-            ],
-          ),
+          if (lcd == null && matrix == null && keypad == null && buzzer == null)
+            Text(t.devicesNoneUsed, style: Glass.note)
+          else
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                if (lcd != null)
+                  _DeviceCard(
+                    device: lcd,
+                    role: _role(lcd),
+                    child: _LcdView(lcd: lcd),
+                  ),
+                if (keypad != null)
+                  _DeviceCard(
+                    device: keypad,
+                    role: _role(keypad),
+                    child: _KeypadView(keypad: keypad, onKey: onKey),
+                  ),
+                if (matrix != null)
+                  _DeviceCard(
+                    device: matrix,
+                    role: _role(matrix),
+                    child: _MatrixView(matrix: matrix),
+                  ),
+                if (buzzer != null)
+                  _DeviceCard(
+                    device: buzzer,
+                    role: _role(buzzer),
+                    child: _BuzzerView(buzzer: buzzer),
+                  ),
+              ],
+            ),
         ],
       ),
     );
@@ -425,7 +485,7 @@ class _MatrixView extends StatelessWidget {
                     SizedBox(
                       width: 14,
                       child: Text(
-                        r == selected ? '▸' : '',
+                        r == selected ? '►' : '',
                         style: const TextStyle(
                           fontSize: 11,
                           height: 1,
@@ -523,6 +583,71 @@ class _KeypadView extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+// --------------------------------------------------------------- Buzzer
+
+/// The note sounding, its frequency, and a mute button.
+class _BuzzerView extends StatelessWidget {
+  final Buzzer buzzer;
+
+  const _BuzzerView({required this.buzzer});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = tBoard;
+    final note = buzzer.note;
+    final on = note != 0;
+    return ValueListenableBuilder<bool>(
+      valueListenable: BuzzerSound.muted,
+      builder: (context, muted, _) => Row(
+        children: [
+          Icon(
+            muted
+                ? FluentIcons.speaker_mute_24_regular
+                : on
+                ? FluentIcons.speaker_2_24_filled
+                : FluentIcons.speaker_0_24_regular,
+            size: 28,
+            color: on ? Glass.bus : Glass.dim,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  on ? Buzzer.noteName(note) : t.buzzerSilent,
+                  style: Glass.code.copyWith(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: on ? Glass.bus : Glass.muted,
+                  ),
+                ),
+                Text(
+                  on
+                      ? '$note · ${Buzzer.frequency(note).toStringAsFixed(1)} Hz'
+                      : Tone.audible
+                      ? '0'
+                      : t.buzzerWebOnly,
+                  style: Glass.code.copyWith(fontSize: 11, color: Glass.muted),
+                ),
+              ],
+            ),
+          ),
+          if (Tone.audible)
+            GlassButton(
+              icon: muted
+                  ? FluentIcons.speaker_mute_24_regular
+                  : FluentIcons.speaker_2_24_regular,
+              height: 32,
+              tooltip: muted ? t.buzzerUnmute : t.buzzerMute,
+              onPressed: () => BuzzerSound.muted.value = !muted,
+            ),
+        ],
+      ),
     );
   }
 }

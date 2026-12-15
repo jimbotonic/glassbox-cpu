@@ -1,4 +1,5 @@
 import '../../l10n/board_strings.dart';
+import 'buzzer.dart';
 import 'keypad.dart';
 import 'led_matrix.dart';
 import 'text_lcd.dart';
@@ -30,6 +31,9 @@ abstract class IoDevice {
 
   /// What [read] would return, without its side effects; for the UI.
   int peek(int port) => read(port);
+
+  /// Whether the device asks the CPU for an interrupt.
+  bool get interruptRequest => false;
 
   /// Back to the power-on state.
   void reset();
@@ -73,11 +77,12 @@ class IoPorts {
   }
 
   /// The devices of the Extended CPU: LCD on ports 1-2, LED matrix on
-  /// ports 3-4, keypad on port 5.
+  /// ports 3-4, keypad on port 5, buzzer on port 6.
   factory IoPorts.standard() => IoPorts([
     TextLcd(commandPort: 1, dataPort: 2),
     LedMatrix(rowPort: 3, dataPort: 4),
     Keypad(port: 5),
+    Buzzer(port: 6),
   ]);
 
   /// Port of the output register (the 7-segment display).
@@ -129,6 +134,9 @@ class IoPorts {
       listener(port, value);
     }
   }
+
+  /// Whether any device asks the CPU for an interrupt.
+  bool get interruptRequest => devices.any((d) => d.interruptRequest);
 
   /// Value the device at [port] drives onto the bus. An unconnected port
   /// drives nothing; it reads as 0 here.

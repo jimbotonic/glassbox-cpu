@@ -11,6 +11,9 @@ class RamEditDialog extends StatefulWidget {
   final int address;
   final int currentValue;
   final CpuMode mode;
+
+  /// Whether EI, DI and RTI assemble.
+  final bool interrupts;
   final Function(int) onValueChanged;
 
   const RamEditDialog({
@@ -18,6 +21,7 @@ class RamEditDialog extends StatefulWidget {
     required this.address,
     required this.currentValue,
     required this.mode,
+    this.interrupts = false,
     required this.onValueChanged,
   });
 
@@ -47,7 +51,10 @@ class RamEditDialogState extends State<RamEditDialog> {
     try {
       // An Extended instruction with an operand is two bytes; one RAM cell
       // takes the opcode byte.
-      final machineCode = Assembler(mode: widget.mode).assemble(trimmed);
+      final machineCode = Assembler(
+        mode: widget.mode,
+        interrupts: widget.interrupts,
+      ).assemble(trimmed);
       if (machineCode.isNotEmpty) {
         return machineCode[0];
       }

@@ -3,6 +3,22 @@ import 'l10n.dart';
 /// Text of the board: the datapath cards, RAM, display, I/O devices, and
 /// the real-hardware dialog and bridge.
 abstract class BoardStrings {
+  // Buzzer (port 6)
+  String get buzzer; // 'Buzzer'
+  String get buzzerPort; // 'note'
+  String get buzzerSilent; // 'silent: 0'
+  List<String> get noteNames; // C, C#, D ... (do, ré ... in French)
+  String get buzzerMute;
+  String get buzzerUnmute;
+  String get buzzerWebOnly;
+
+  // Interrupts, in the FLAGS box
+  String get interruptFlag; // 'interrupts' (name of the I chip)
+  String get irqNone;
+  String irqBlocked(String source);
+  String irqPending(String source, String vector);
+  String irqRunning(String source, int step, int of);
+
   // ------------------------------------------------------------ datapath
   String get programCounter; // 'PROGRAM COUNTER'
   String get memoryAddress; // 'MEMORY ADDRESS'
@@ -32,6 +48,11 @@ abstract class BoardStrings {
   String irExtended(String instruction, String? operandAddress);
   String irClassic(String instruction, int opcode, int operand);
   String get stackEmpty; // 'empty · grows down'
+  String get timer; // 'TIMER'
+  String get timerIdle; // '−1 per cycle'
+  String get timerStopped; // 'stopped · STT starts it'
+  String timerCounting(int cycles); // 'reaches 0 in 5 cycles'
+  String get timerRequest; // 'reached 0 · request held until STT'
   String stackBytes(int bytes); // '2 bytes on the stack'
   String aluNote(String operation, int value, bool carry);
   String outputNote(String value); // '42 · drives the display'
@@ -42,7 +63,7 @@ abstract class BoardStrings {
   String busWho(String source, List<String> readers); // 'RAM drives · A reads'
 
   String get flagsLatchedWire; // 'FI · flags latched from the ALU'
-  String get flagsInWire; // 'FI · flags in, from the ALU result'
+  String get flagsInWire; // 'FI · flags ← ALU result'
   String get carry; // 'carry'
   String get zero; // 'zero'
   String get kept; // 'kept'
@@ -57,8 +78,8 @@ abstract class BoardStrings {
   String get newestFirst; // 'newest first'
 
   // --------------------------------------------------------- role labels
-  String get drivesBus; // 'DRIVES BUS ▸'
-  String get readsBus; // '◂ READS BUS'
+  String get drivesBus; // 'DRIVES BUS ►'
+  String get readsBus; // '◄ READS BUS'
   String get counts; // 'COUNTS'
   String get close; // 'Close'
 
@@ -84,6 +105,9 @@ abstract class BoardStrings {
   String boardButton(String board); // 'Board: uno'
   String get connecting; // 'Connecting…'
   String get realHardware; // 'Real hardware'
+  String get devicesShowAllTooltip;
+  String get devicesShowUsedTooltip;
+  String get devicesNoneUsed;
   String mirroredTo(String link);
   String get mirrorTooltip;
   String devicePort(int port, String name); // 'port 5 · keypad'
@@ -181,6 +205,34 @@ abstract class BoardStrings {
 BoardStrings get tBoard => L10n.pick(const _En(), const _Fr(), const _De());
 
 class _En implements BoardStrings {
+  @override
+  String get buzzer => 'Buzzer';
+  @override
+  String get buzzerPort => 'note (0 = silent)';
+  @override
+  String get buzzerSilent => 'silent';
+  @override
+  List<String> get noteNames => const [
+    'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B', //
+  ];
+  @override
+  String get buzzerMute => 'Mute the buzzer';
+  @override
+  String get buzzerUnmute => 'Sound on';
+  @override
+  String get buzzerWebOnly => 'Sound plays in the web version';
+  @override
+  String get interruptFlag => 'interrupts';
+  @override
+  String get irqNone => '→ no request';
+  @override
+  String irqBlocked(String source) => '◄ $source · waits for I = 1';
+  @override
+  String irqPending(String source, String vector) =>
+      '◄ $source · INT next → $vector';
+  @override
+  String irqRunning(String source, int step, int of) =>
+      'INT ($source) · step $step/$of';
   const _En();
 
   @override
@@ -234,6 +286,17 @@ class _En implements BoardStrings {
   @override
   String get stackEmpty => 'empty · grows down';
   @override
+  String get timer => 'TIMER';
+  @override
+  String get timerIdle => '−1 per cycle';
+  @override
+  String get timerStopped => 'stopped · STT starts it';
+  @override
+  String timerCounting(int cycles) =>
+      'reaches 0 in $cycles cycle${cycles == 1 ? '' : 's'}';
+  @override
+  String get timerRequest => 'reached 0 · request held until STT';
+  @override
   String stackBytes(int bytes) =>
       '$bytes byte${bytes == 1 ? '' : 's'} on the stack';
   @override
@@ -254,7 +317,7 @@ class _En implements BoardStrings {
   @override
   String get flagsLatchedWire => 'FI · flags latched from the ALU';
   @override
-  String get flagsInWire => 'FI · flags in, from the ALU result';
+  String get flagsInWire => 'FI · flags ← ALU result';
   @override
   String get carry => 'carry';
   @override
@@ -279,9 +342,9 @@ class _En implements BoardStrings {
   String get newestFirst => 'newest first';
 
   @override
-  String get drivesBus => 'DRIVES BUS ▸';
+  String get drivesBus => 'DRIVES BUS ►';
   @override
-  String get readsBus => '◂ READS BUS';
+  String get readsBus => '◄ READS BUS';
   @override
   String get counts => 'COUNTS';
   @override
@@ -332,6 +395,15 @@ class _En implements BoardStrings {
   String get connecting => 'Connecting…';
   @override
   String get realHardware => 'Real hardware';
+  @override
+  String get devicesShowAllTooltip =>
+      'Also show the devices this program does not use';
+  @override
+  String get devicesShowUsedTooltip =>
+      'Show only the devices this program uses';
+  @override
+  String get devicesNoneUsed =>
+      'This program uses no device: plain OUT writes to the display.';
   @override
   String mirroredTo(String link) => 'Mirrored to $link';
   @override
@@ -393,6 +465,7 @@ class _En implements BoardStrings {
     'matrix' => 'MAX7219 LED matrix',
     'keypad' => '4x4 keypad',
     'oled' => 'SSD1306 OLED',
+    'buzzer' => 'piezo buzzer',
     _ => part,
   };
 
@@ -535,6 +608,35 @@ class _En implements BoardStrings {
 }
 
 class _Fr implements BoardStrings {
+  @override
+  String get buzzer => 'Buzzer';
+  @override
+  String get buzzerPort => 'note (0 = silence)';
+  @override
+  String get buzzerSilent => 'silence';
+  @override
+  List<String> get noteNames => const [
+    'do', 'do#', 'ré', 'ré#', 'mi', 'fa', 'fa#', 'sol', 'sol#', 'la', //
+    'la#', 'si',
+  ];
+  @override
+  String get buzzerMute => 'Couper le buzzer';
+  @override
+  String get buzzerUnmute => 'Remettre le son';
+  @override
+  String get buzzerWebOnly => 'Le son se joue dans la version web';
+  @override
+  String get interruptFlag => 'interruptions';
+  @override
+  String get irqNone => '→ aucune requête';
+  @override
+  String irqBlocked(String source) => '◄ $source · attend I = 1';
+  @override
+  String irqPending(String source, String vector) =>
+      '◄ $source · INT ensuite → $vector';
+  @override
+  String irqRunning(String source, int step, int of) =>
+      'INT ($source) · étape $step/$of';
   const _Fr();
 
   @override
@@ -588,6 +690,17 @@ class _Fr implements BoardStrings {
   @override
   String get stackEmpty => 'vide · croît vers le bas';
   @override
+  String get timer => 'MINUTERIE';
+  @override
+  String get timerIdle => '−1 par cycle';
+  @override
+  String get timerStopped => 'arrêtée · STT la lance';
+  @override
+  String timerCounting(int cycles) =>
+      'atteint 0 dans $cycles cycle${cycles == 1 ? '' : 's'}';
+  @override
+  String get timerRequest => 'arrivée à 0 · requête tenue jusqu’au STT';
+  @override
   String stackBytes(int bytes) =>
       '$bytes octet${bytes == 1 ? '' : 's'} sur la pile';
   @override
@@ -606,9 +719,9 @@ class _Fr implements BoardStrings {
       '$source pilote'
       '${readers.isEmpty ? '' : ' · ${readers.join(', ')} ${readers.length == 1 ? 'lit' : 'lisent'}'}';
   @override
-  String get flagsLatchedWire => 'FI · indicateurs verrouillés depuis l’UAL';
+  String get flagsLatchedWire => 'FI · verrouillés depuis l’UAL';
   @override
-  String get flagsInWire => 'FI · indicateurs ← résultat de l’UAL';
+  String get flagsInWire => 'FI · indicateurs ← UAL';
   @override
   String get carry => 'retenue';
   @override
@@ -633,9 +746,9 @@ class _Fr implements BoardStrings {
   String get newestFirst => 'plus récente d’abord';
 
   @override
-  String get drivesBus => 'PILOTE LE BUS ▸';
+  String get drivesBus => 'PILOTE LE BUS ►';
   @override
-  String get readsBus => '◂ LIT LE BUS';
+  String get readsBus => '◄ LIT LE BUS';
   @override
   String get counts => 'COMPTE';
   @override
@@ -687,6 +800,15 @@ class _Fr implements BoardStrings {
   String get connecting => 'Connexion…';
   @override
   String get realHardware => 'Matériel réel';
+  @override
+  String get devicesShowAllTooltip =>
+      'Afficher aussi les périphériques que ce programme n’utilise pas';
+  @override
+  String get devicesShowUsedTooltip =>
+      'N’afficher que les périphériques que ce programme utilise';
+  @override
+  String get devicesNoneUsed =>
+      'Ce programme n’utilise aucun périphérique : OUT seul écrit sur l’afficheur.';
   @override
   String mirroredTo(String link) => 'Reproduit sur $link';
   @override
@@ -749,6 +871,7 @@ class _Fr implements BoardStrings {
     'matrix' => 'matrice de LED MAX7219',
     'keypad' => 'clavier 4x4',
     'oled' => 'OLED SSD1306',
+    'buzzer' => 'buzzer piézo',
     _ => part,
   };
 
@@ -898,6 +1021,34 @@ class _Fr implements BoardStrings {
 }
 
 class _De implements BoardStrings {
+  @override
+  String get buzzer => 'Summer';
+  @override
+  String get buzzerPort => 'Note (0 = still)';
+  @override
+  String get buzzerSilent => 'still';
+  @override
+  List<String> get noteNames => const [
+    'C', 'Cis', 'D', 'Dis', 'E', 'F', 'Fis', 'G', 'Gis', 'A', 'Ais', 'H', //
+  ];
+  @override
+  String get buzzerMute => 'Summer stumm schalten';
+  @override
+  String get buzzerUnmute => 'Ton an';
+  @override
+  String get buzzerWebOnly => 'Ton nur in der Web-Version';
+  @override
+  String get interruptFlag => 'Interrupts';
+  @override
+  String get irqNone => '→ keine Anforderung';
+  @override
+  String irqBlocked(String source) => '◄ $source · wartet auf I = 1';
+  @override
+  String irqPending(String source, String vector) =>
+      '◄ $source · als Nächstes INT → $vector';
+  @override
+  String irqRunning(String source, int step, int of) =>
+      'INT ($source) · Schritt $step/$of';
   const _De();
 
   @override
@@ -951,6 +1102,17 @@ class _De implements BoardStrings {
   @override
   String get stackEmpty => 'leer · wächst nach unten';
   @override
+  String get timer => 'TIMER';
+  @override
+  String get timerIdle => '−1 pro Takt';
+  @override
+  String get timerStopped => 'steht · STT startet ihn';
+  @override
+  String timerCounting(int cycles) =>
+      'erreicht 0 in $cycles Takt${cycles == 1 ? '' : 'en'}';
+  @override
+  String get timerRequest => 'bei 0 · Anforderung bis STT gehalten';
+  @override
   String stackBytes(int bytes) => '$bytes Byte auf dem Stapel';
   @override
   String aluNote(String operation, int value, bool carry) =>
@@ -968,9 +1130,9 @@ class _De implements BoardStrings {
       '$source treibt'
       '${readers.isEmpty ? '' : ' · ${readers.join(', ')} ${readers.length == 1 ? 'liest' : 'lesen'}'}';
   @override
-  String get flagsLatchedWire => 'FI · Flags aus der ALU übernommen';
+  String get flagsLatchedWire => 'FI · von der ALU übernommen';
   @override
-  String get flagsInWire => 'FI · Flags ein, aus dem ALU-Ergebnis';
+  String get flagsInWire => 'FI · Flags ← ALU-Ergebnis';
   @override
   String get carry => 'Übertrag';
   @override
@@ -995,9 +1157,9 @@ class _De implements BoardStrings {
   String get newestFirst => 'neueste zuerst';
 
   @override
-  String get drivesBus => 'TREIBT BUS ▸';
+  String get drivesBus => 'TREIBT BUS ►';
   @override
-  String get readsBus => '◂ LIEST BUS';
+  String get readsBus => '◄ LIEST BUS';
   @override
   String get counts => 'ZÄHLT';
   @override
@@ -1048,6 +1210,15 @@ class _De implements BoardStrings {
   String get connecting => 'Verbindet…';
   @override
   String get realHardware => 'Echte Hardware';
+  @override
+  String get devicesShowAllTooltip =>
+      'Auch die Geräte zeigen, die dieses Programm nicht benutzt';
+  @override
+  String get devicesShowUsedTooltip =>
+      'Nur die Geräte zeigen, die dieses Programm benutzt';
+  @override
+  String get devicesNoneUsed =>
+      'Dieses Programm benutzt kein Gerät: OUT allein schreibt in die Anzeige.';
   @override
   String mirroredTo(String link) => 'Gespiegelt auf $link';
   @override
@@ -1108,6 +1279,7 @@ class _De implements BoardStrings {
     'matrix' => 'MAX7219-LED-Matrix',
     'keypad' => '4x4-Tastenfeld',
     'oled' => 'SSD1306-OLED',
+    'buzzer' => 'Piezo-Summer',
     _ => part,
   };
 

@@ -1,8 +1,23 @@
+import '../core/cpu.dart' show InterruptSource;
 import 'l10n.dart';
 
 /// Text of the app frame (top bar, narration strip, About dialog, small
 /// window screen) and of the step narration, CPU modes and microcode panel.
 abstract class AppStrings {
+  // Interrupts
+  String get interrupts; // 'Interrupts' (top bar switch)
+  String get interruptsOff;
+  String get interruptsOn;
+  String get interruptsTooltip;
+  String interruptSource(InterruptSource source); // 'timer'
+  String interruptPurpose(String source); // 'interrupt (timer)'
+  String vectorLabel(String source); // 'vector (timer)'
+  String get interruptsAllowed;
+  String get interruptsBlocked;
+  String flagsRestored(int c, int z, int i);
+  String nextInterrupt(String source, String vector);
+  String get noteVector;
+
   // Window too small.
   String get windowTooSmallTitle; // 'WINDOW TOO SMALL'
   String get windowTooSmallBody;
@@ -24,6 +39,11 @@ abstract class AppStrings {
   String get simple;
   String get detailed;
   String get aboutTooltip;
+  String get manualTooltip;
+  String get counterCycles; // 'Cycles'
+  String get counterInstructions; // 'Instructions'
+  String get counterElapsed; // 'Elapsed'
+  String get counterTooltip;
   String get stepBackTooltip;
   String get step; // first part of the two step buttons
   String get stepCycle; // 'cycle'
@@ -58,6 +78,7 @@ abstract class AppStrings {
   String flags(int carry, int zero); // 'flags C=0 Z=1'
   String get clockStopped;
   String get nothingThisCycle;
+  String get timerReachedZero; // 'TIMER 1 → 0: request raised'
   String port(int port, String name); // 'port 2 (LCD data)'
   String get fetchAddress; // purpose of T0
   String get fetchLoad; // purpose of T1
@@ -92,6 +113,38 @@ abstract class AppStrings {
 AppStrings get tApp => L10n.pick(const _En(), const _Fr(), const _De());
 
 class _En implements AppStrings {
+  @override
+  String get interrupts => 'Interrupts';
+  @override
+  String get interruptsOff => 'Off';
+  @override
+  String get interruptsOn => 'On';
+  @override
+  String get interruptsTooltip =>
+      'Interrupts (Extended): On adds EI, DI and RTI, the I flag, and the '
+      'interrupt sequence that calls a handler at 0x10 (timer) or 0x14 '
+      '(keypad). Switching restarts the program.';
+  @override
+  String interruptSource(InterruptSource source) => switch (source) {
+    InterruptSource.timer => 'timer',
+    InterruptSource.keypad => 'keypad',
+  };
+  @override
+  String interruptPurpose(String source) => 'interrupt ($source)';
+  @override
+  String vectorLabel(String source) => 'vector ($source)';
+  @override
+  String get interruptsAllowed => 'I = 1: interrupts allowed';
+  @override
+  String get interruptsBlocked => 'I = 0: interrupts blocked';
+  @override
+  String flagsRestored(int c, int z, int i) =>
+      'flags back: C = $c, Z = $z, I = $i';
+  @override
+  String nextInterrupt(String source, String vector) =>
+      'Next: interrupt ($source) instead of the fetch, handler at $vector';
+  @override
+  String get noteVector => 'vector';
   const _En();
 
   @override
@@ -113,7 +166,8 @@ class _En implements AppStrings {
       '16 bytes of RAM, 4-bit operands, 11 instructions';
   @override
   String get extendedDescription =>
-      '256 bytes of RAM, 8-bit operands, stack, I/O ports, 29 instructions';
+      '256 bytes of RAM, 8-bit operands, stack, I/O ports, timer, '
+      '32 instructions (35 with interrupts)';
   @override
   String get bytesUnit => 'B';
 
@@ -134,6 +188,18 @@ class _En implements AppStrings {
   String get detailed => 'Detailed';
   @override
   String get aboutTooltip => 'About GlassBox CPU';
+  @override
+  String get manualTooltip => 'User manual';
+  @override
+  String get counterCycles => 'Cycles';
+  @override
+  String get counterInstructions => 'Instructions';
+  @override
+  String get counterElapsed => 'Elapsed';
+  @override
+  String get counterTooltip =>
+      'Since the last Reset: clock cycles, instructions completed, and the '
+      'time the clock took to run them at its speed';
   @override
   String get stepBackTooltip => 'Step back: undo the last step';
   @override
@@ -202,6 +268,8 @@ class _En implements AppStrings {
   @override
   String get nothingThisCycle => 'nothing to do this cycle';
   @override
+  String get timerReachedZero => 'TIMER 1 → 0: request raised';
+  @override
   String port(int port, String name) => 'port $port ($name)';
   @override
   String get fetchAddress => 'fetch: address of next instruction';
@@ -255,6 +323,39 @@ class _En implements AppStrings {
 }
 
 class _Fr implements AppStrings {
+  @override
+  String get interrupts => 'Interruptions';
+  @override
+  String get interruptsOff => 'Non';
+  @override
+  String get interruptsOn => 'Oui';
+  @override
+  String get interruptsTooltip =>
+      'Interruptions (Étendu) : Oui ajoute EI, DI et RTI, l’indicateur I, '
+      'et la séquence d’interruption qui appelle une routine en 0x10 '
+      '(minuterie) ou 0x14 (clavier). Changer redémarre le programme.';
+  @override
+  String interruptSource(InterruptSource source) => switch (source) {
+    InterruptSource.timer => 'minuterie',
+    InterruptSource.keypad => 'clavier',
+  };
+  @override
+  String interruptPurpose(String source) => 'interruption ($source)';
+  @override
+  String vectorLabel(String source) => 'vecteur ($source)';
+  @override
+  String get interruptsAllowed => 'I = 1 : interruptions autorisées';
+  @override
+  String get interruptsBlocked => 'I = 0 : interruptions bloquées';
+  @override
+  String flagsRestored(int c, int z, int i) =>
+      'indicateurs rétablis : C = $c, Z = $z, I = $i';
+  @override
+  String nextInterrupt(String source, String vector) =>
+      'Suivant : interruption ($source) au lieu de la lecture, routine '
+      'en $vector';
+  @override
+  String get noteVector => 'vecteur';
   const _Fr();
 
   @override
@@ -277,7 +378,7 @@ class _Fr implements AppStrings {
   @override
   String get extendedDescription =>
       '256 octets de RAM, opérandes de 8 bits, pile, ports d’E/S, '
-      '29 instructions';
+      'minuterie, 32 instructions (35 avec interruptions)';
   @override
   String get bytesUnit => 'o';
 
@@ -299,6 +400,18 @@ class _Fr implements AppStrings {
   String get detailed => 'Détaillé';
   @override
   String get aboutTooltip => 'À propos de GlassBox CPU';
+  @override
+  String get manualTooltip => "Mode d'emploi";
+  @override
+  String get counterCycles => 'Cycles';
+  @override
+  String get counterInstructions => 'Instructions';
+  @override
+  String get counterElapsed => 'Durée';
+  @override
+  String get counterTooltip =>
+      'Depuis le dernier Reset : cycles d’horloge, instructions terminées, '
+      'et le temps que l’horloge a mis pour les exécuter à sa vitesse';
   @override
   String get stepBackTooltip => 'Pas en arrière : annuler le dernier pas';
   @override
@@ -367,6 +480,8 @@ class _Fr implements AppStrings {
   @override
   String get nothingThisCycle => 'rien à faire pendant ce cycle';
   @override
+  String get timerReachedZero => 'MINUTERIE 1 → 0 : requête levée';
+  @override
   String port(int port, String name) => 'port $port ($name)';
   @override
   String get fetchAddress => 'lecture : adresse de l’instruction suivante';
@@ -421,6 +536,39 @@ class _Fr implements AppStrings {
 }
 
 class _De implements AppStrings {
+  @override
+  String get interrupts => 'Interrupts';
+  @override
+  String get interruptsOff => 'Aus';
+  @override
+  String get interruptsOn => 'An';
+  @override
+  String get interruptsTooltip =>
+      'Interrupts (Erweitert): An fügt EI, DI und RTI hinzu, das I-Flag '
+      'und die Interrupt-Folge, die eine Routine bei 0x10 (Timer) oder '
+      '0x14 (Tastatur) aufruft. Umschalten startet das Programm neu.';
+  @override
+  String interruptSource(InterruptSource source) => switch (source) {
+    InterruptSource.timer => 'Timer',
+    InterruptSource.keypad => 'Tastatur',
+  };
+  @override
+  String interruptPurpose(String source) => 'Interrupt ($source)';
+  @override
+  String vectorLabel(String source) => 'Vektor ($source)';
+  @override
+  String get interruptsAllowed => 'I = 1: Interrupts erlaubt';
+  @override
+  String get interruptsBlocked => 'I = 0: Interrupts gesperrt';
+  @override
+  String flagsRestored(int c, int z, int i) =>
+      'Flags zurück: C = $c, Z = $z, I = $i';
+  @override
+  String nextInterrupt(String source, String vector) =>
+      'Als Nächstes: Interrupt ($source) statt des Holens, Routine bei '
+      '$vector';
+  @override
+  String get noteVector => 'Vektor';
   const _De();
 
   @override
@@ -441,7 +589,8 @@ class _De implements AppStrings {
   String get classicDescription => '16 Byte RAM, 4-Bit-Operanden, 11 Befehle';
   @override
   String get extendedDescription =>
-      '256 Byte RAM, 8-Bit-Operanden, Stapel, E/A-Ports, 29 Befehle';
+      '256 Byte RAM, 8-Bit-Operanden, Stapel, E/A-Ports, Timer, '
+      '32 Befehle (35 mit Interrupts)';
   @override
   String get bytesUnit => 'B';
 
@@ -463,6 +612,18 @@ class _De implements AppStrings {
   String get detailed => 'Detailliert';
   @override
   String get aboutTooltip => 'Über GlassBox CPU';
+  @override
+  String get manualTooltip => 'Bedienungsanleitung';
+  @override
+  String get counterCycles => 'Takte';
+  @override
+  String get counterInstructions => 'Befehle';
+  @override
+  String get counterElapsed => 'Zeit';
+  @override
+  String get counterTooltip =>
+      'Seit dem letzten Reset: Takte, ausgeführte Befehle und die Zeit, '
+      'die der Takt bei seiner Geschwindigkeit dafür brauchte';
   @override
   String get stepBackTooltip =>
       'Schritt zurück: letzten Schritt rückgängig machen';
@@ -532,6 +693,8 @@ class _De implements AppStrings {
   String get clockStopped => 'Takt angehalten';
   @override
   String get nothingThisCycle => 'nichts zu tun in diesem Takt';
+  @override
+  String get timerReachedZero => 'TIMER 1 → 0: Anforderung gesetzt';
   @override
   String port(int port, String name) => 'Port $port ($name)';
   @override

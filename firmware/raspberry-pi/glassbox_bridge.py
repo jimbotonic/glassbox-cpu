@@ -8,6 +8,7 @@ serial line, and the script drives real parts on the Pi's GPIO:
   * MAX7219 8x8 LED matrix on SPI                  (ports 3-4)  --matrix
   * SSD1306 128x64 OLED on I2C: LCD text, matrix, port 0       --oled
   * 4x4 membrane keypad on GPIO, sent back as port 5           --keypad
+  * Passive piezo buzzer on a PWM pin                (port 6)   --buzzer
 
 The bridge itself needs only the Python standard library. Each part needs
 its driver, imported only when the part is enabled:
@@ -15,7 +16,7 @@ its driver, imported only when the part is enabled:
   pip install RPLCD smbus2          # --lcd
   pip install luma.led_matrix       # --matrix
   pip install luma.oled             # --oled
-  pip install gpiozero              # --keypad (preinstalled on Pi OS)
+  pip install gpiozero              # --keypad, --buzzer (preinstalled on Pi OS)
 
 Examples:
 
@@ -51,6 +52,7 @@ PORT_LCD_CMD = 1
 PORT_LCD_DATA = 2
 PORT_MATRIX_ROW = 3
 PORT_MATRIX_DATA = 4
+PORT_BUZZER = 6
 
 KEYPAD_LAYOUT = ["123A", "456B", "789C", "*0#D"]
 
@@ -274,6 +276,27 @@ class Oled:
             draw.text((48, 52), f"{display:08b}", fill="white")
 
 
+def note_frequency(note):
+    """Hz of MIDI note 1-127: 69 is the A at 440 Hz."""
+    return 440.0 * 2 ** ((note - 69) / 12)
+
+
+class RealBuzzer:
+    """Passive piezo buzzer: a square wave at the note's frequency."""
+
+    def __init__(self, pin):
+        from gpiozero import PWMOutputDevice
+
+        self.pwm = PWMOutputDevice(pin, frequency=440)
+
+    def play(self, note):
+        if note == 0:
+            self.pwm.off()
+        else:
+            self.pwm.frequency = note_frequency(note)
+            self.pwm.value = 0.5
+
+
 class Keypad:
     """4x4 membrane keypad: rows driven low one at a time, columns pulled up."""
 
@@ -309,8 +332,10 @@ class Board:
     """Applies protocol lines to the parts and answers them."""
 
     def __init__(self, name, lcd=None, matrix=None, oled=None, keypad=False,
-                 terminal=False):
+                 terminal=False, buzzer=None):
         self.name = name
+        self.buzzer = buzzer
+        self.note = 0
         self.lcd_model = LcdModel()
         self.matrix_model = MatrixModel()
         self.display = 0
@@ -319,7 +344,8 @@ class Board:
         self.parts = [p for p, on in (("lcd", lcd or terminal),
                                       ("matrix", matrix or terminal),
                                       ("keypad", keypad or terminal),
-                                      ("oled", oled)) if on]
+                                      ("oled", oled),
+                                      ("buzzer", buzzer or terminal)) if on]
         self.dirty = True
         self.lock = threading.Lock()
 
@@ -352,6 +378,9 @@ class Board:
         self.lcd_model.reset()
         self.matrix_model.reset()
         self.display = 0
+        self.note = 0
+        if self.buzzer:
+            self.buzzer.play(0)
         if self.lcd:
             self.lcd.reset()
         if self.matrix:
@@ -373,6 +402,10 @@ class Board:
             self.matrix_model.write(port, value)
             if self.matrix and port == PORT_MATRIX_DATA:
                 self.matrix.show(self.matrix_model.rows)
+        elif port == PORT_BUZZER:
+            self.note = value & 0x7F
+            if self.buzzer:
+                self.buzzer.play(self.note)
         else:
             return
         self.dirty = True
@@ -391,8 +424,11 @@ class Board:
 
     def render_text(self):
         lcd = self.lcd_model
+        note = (f"note {self.note} ({note_frequency(self.note):.0f} Hz)"
+                if self.note else "silent")
         out = [f"GlassBox bridge (simulated parts)   port 0 = {self.display:3d}"
-               f"  0x{self.display:02X}", "", "  +" + "-" * 16 + "+"]
+               f"  0x{self.display:02X}   buzzer: {note}", "",
+               "  +" + "-" * 16 + "+"]
         for r in range(2):
             if lcd.display_on:
                 text = "".join(lcd_char(lcd.char_at(r, c)) for c in range(16))
@@ -591,10 +627,12 @@ async def main_async(args):
     lcd = RealLcd(int(args.lcd_address, 0), args.i2c_bus) if args.lcd else None
     matrix = RealMatrix(args.matrix_rotate, args.matrix_flip) if args.matrix else None
     oled = Oled(int(args.oled_address, 0), args.i2c_bus) if args.oled else None
-    board = Board("simulator" if args.simulate and not (lcd or matrix or oled)
+    buzzer = RealBuzzer(args.buzzer_pin) if args.buzzer else None
+    board = Board("simulator" if args.simulate and not (lcd or matrix or oled
+                                                         or buzzer)
                   else "raspberrypi",
                   lcd=lcd, matrix=matrix, oled=oled,
-                  keypad=args.keypad, terminal=args.simulate)
+                  keypad=args.keypad, terminal=args.simulate, buzzer=buzzer)
     if args.keypad:
         Keypad(args.keypad_rows, args.keypad_cols, clients.key)
     if args.simulate and sys.stdin.isatty():
@@ -640,6 +678,10 @@ def parse_args(argv=None):
                    metavar="BCM", help="row pins, top to bottom")
     p.add_argument("--keypad-cols", type=int, nargs=4, default=[12, 16, 20, 21],
                    metavar="BCM", help="column pins, left to right")
+    p.add_argument("--buzzer", action="store_true",
+                   help="passive piezo buzzer on a PWM pin")
+    p.add_argument("--buzzer-pin", type=int, default=18, metavar="BCM",
+                   help="buzzer pin (default GPIO 18, header pin 12)")
     return p.parse_args(argv)
 
 

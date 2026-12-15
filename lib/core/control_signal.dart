@@ -83,7 +83,30 @@ enum ControlSignal {
   di('DI'),
 
   // ? Device Out: the device at the selected port drives the bus
-  dout('DO');
+  dout('DO'),
+
+  // ? Timer Out: the timer's count drives the bus
+  to('TO'),
+
+  // ? Timer In: the timer loads the bus and clears its request
+  ti('TI'),
+
+  // Interrupts only, from here on.
+
+  // ? Flags Out: the flags byte (C, Z, I) drives the bus
+  fo('FO'),
+
+  // ? Flags from Bus: the flags byte loads the bus
+  fb('FB'),
+
+  // ? Vector Out: the address of the interrupt handler drives the bus
+  vo('VO'),
+
+  // ? Interrupts Enable: I = 1
+  ie('IE'),
+
+  // ? Interrupts Disable: I = 0
+  id('ID');
 
   final String mnemonic;
   const ControlSignal(this.mnemonic);

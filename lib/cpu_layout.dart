@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'core/io/ports_used.dart';
 import 'core/assembler.dart';
+import 'core/control_word.dart';
 import 'core/cpu.dart';
 import 'core/cpu_mode.dart';
 import 'core/step_info.dart';
@@ -9,6 +11,7 @@ import 'ui/about_dialog.dart';
 import 'ui/board/datapath.dart';
 import 'ui/board/devices_panel.dart';
 import 'ui/hardware/hardware_controller.dart';
+import 'ui/manual/manual_dialog.dart';
 import 'ui/board/microcode_panel.dart';
 import 'ui/board/narration_strip.dart';
 import 'ui/board/ram_panel.dart';
@@ -26,6 +29,9 @@ class CPULayout extends StatelessWidget {
   final bool clockHigh;
   final bool isRunning;
   final double clockSpeed;
+
+  /// Clock time since the last reset, in seconds.
+  final double elapsed;
 
   // View
   final bool detailedView;
@@ -45,6 +51,7 @@ class CPULayout extends StatelessWidget {
   // View controls
   final ValueChanged<bool> onDetailedViewChanged;
   final ValueChanged<CpuMode> onModeChanged;
+  final ValueChanged<bool> onInterruptsChanged;
 
   // Program
   final void Function(int address, int value) onRamEdit;
@@ -67,6 +74,7 @@ class CPULayout extends StatelessWidget {
     required this.clockHigh,
     required this.isRunning,
     required this.clockSpeed,
+    required this.elapsed,
     required this.detailedView,
     required this.highlightAddress,
     required this.onClockToggle,
@@ -78,6 +86,7 @@ class CPULayout extends StatelessWidget {
     required this.onReset,
     required this.onDetailedViewChanged,
     required this.onModeChanged,
+    required this.onInterruptsChanged,
     required this.onRamEdit,
     required this.onAssemble,
     required this.onBreakpointsChanged,
@@ -120,14 +129,20 @@ class CPULayout extends StatelessWidget {
           TopBar(
             mode: cpu.mode,
             onModeChanged: onModeChanged,
+            interrupts: cpu.interrupts,
+            onInterruptsChanged: onInterruptsChanged,
             detailed: detailedView,
             onDetailedChanged: onDetailedViewChanged,
             onAbout: () => showAboutGlassBox(context),
+            onManual: () => showManual(context),
             clockHigh: clockHigh,
             isRunning: isRunning,
             halted: halted,
             speed: clockSpeed,
             onSpeedChanged: onClockSpeedChanged,
+            cycles: cpu.cycles,
+            instructions: cpu.instructions,
+            elapsed: elapsed,
             onStepBack: onStepBack,
             onStep: halted ? null : onClockSingleStep,
             onInstructionStep: halted ? null : onClockInstructionStep,
@@ -169,6 +184,8 @@ class CPULayout extends StatelessWidget {
                       onCursorAddressChanged: onCursorAddressChanged,
                       mode: cpu.mode,
                       onModeChanged: onModeChanged,
+                      interrupts: cpu.interrupts,
+                      onInterruptsChanged: onInterruptsChanged,
                     ),
                   ),
                 ],
@@ -186,10 +203,24 @@ class CPULayout extends StatelessWidget {
     final extended = cpu.mode == CpuMode.extended;
     final devicesBeside =
         extended && centreWidth(boardWidth) >= _devicesColumnFrom;
-    final devices = DevicesPanel(
-      cpu: cpu,
-      onKey: onKeypadKey,
-      hardware: hardware,
+    // In Extended the display (port 0) heads the devices: the datapath
+    // keeps two columns of six rows, the timer included.
+    final devices = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DisplayPanel(
+          cpu: cpu,
+          outputs: outputs,
+          active: info.step != null && ControlWord.oi.isActive(cpu.controlWord),
+        ),
+        const SizedBox(height: _gap),
+        DevicesPanel(
+          cpu: cpu,
+          onKey: onKeypadKey,
+          hardware: hardware,
+          usedPorts: assembly == null ? null : portsUsed(assembly!, cpu.mode),
+        ),
+      ],
     );
     // In the detailed view, at least as tall as the window allows: height
     // to spare goes to the datapath, whose cards grow a little. The simple

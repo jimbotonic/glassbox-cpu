@@ -86,24 +86,66 @@ enum ControlWord {
   di(ControlSignal.di, 0x4000000),
 
   // ? Bit 27 - Device Out (the device at the selected port drives the bus)
-  dout(ControlSignal.dout, 0x8000000);
+  dout(ControlSignal.dout, 0x8000000),
+
+  // ? Bit 28 - Timer Out (the timer's count drives the bus)
+  to(ControlSignal.to, 0x10000000),
+
+  // ? Bit 29 - Timer In (the timer loads the bus, clearing its request)
+  ti(ControlSignal.ti, 0x20000000),
+
+  // Interrupts only: wired when the Interrupts switch is on. From bit 32
+  // on, a control word no longer fits the 32 bits that bitwise operators
+  // keep on the web, so words are built with + and read with [isActive].
+
+  // ? Bit 30 - Flags Out (the flags byte drives the bus)
+  fo(ControlSignal.fo, 0x40000000),
+
+  // ? Bit 31 - Flags from Bus (the flags byte loads the bus)
+  fb(ControlSignal.fb, 0x80000000),
+
+  // ? Bit 32 - Vector Out (the interrupt handler's address drives the bus)
+  vo(ControlSignal.vo, 0x100000000),
+
+  // ? Bit 33 - Interrupts Enable (I = 1)
+  ie(ControlSignal.ie, 0x200000000),
+
+  // ? Bit 34 - Interrupts Disable (I = 0)
+  id(ControlSignal.id, 0x400000000);
 
   final ControlSignal controlSignal;
   final int hex;
 
   const ControlWord(this.controlSignal, this.hex);
 
-  bool isActive(int word) => (word & hex) != 0;
+  /// Whether this signal is on in [word]. Arithmetic rather than `&`:
+  /// on the web, `&` keeps only 32 bits and words go up to bit 34.
+  bool isActive(int word) => (word ~/ hex) % 2 == 1;
+
+  /// Whether the signal exists only with the Interrupts switch on.
+  bool get interruptsOnly => hex >= fo.hex;
 
   /// The 16 signals of the breadboard computer.
   static final List<ControlWord> classic = List.unmodifiable(
     values.where((w) => w.hex <= 0x8000),
   );
 
-  /// Signals wired up in [mode].
-  static List<ControlWord> forMode(CpuMode mode) =>
-      mode == CpuMode.classic ? classic : values;
+  /// Signals wired up in [mode], those of the interrupts included when
+  /// [interrupts] is on.
+  static List<ControlWord> forMode(CpuMode mode, {bool interrupts = false}) =>
+      mode == CpuMode.classic
+      ? classic
+      : [
+          for (final w in values)
+            if (interrupts || !w.interruptsOnly) w,
+        ];
 
-  /// Hex digits needed to show a control word in [mode]: 4 or 7.
-  static int hexDigits(CpuMode mode) => mode == CpuMode.classic ? 4 : 7;
+  /// Hex digits needed to show a control word: 4 in Classic, 8 in
+  /// Extended, 9 with interrupts.
+  static int hexDigits(CpuMode mode, {bool interrupts = false}) =>
+      mode == CpuMode.classic
+      ? 4
+      : interrupts
+      ? 9
+      : 8;
 }

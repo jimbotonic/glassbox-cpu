@@ -25,14 +25,21 @@ class MicrocodePanel extends StatelessWidget {
     final current = cpu.executedStep;
     final word = cpu.controlWord;
     final started = current != null;
-    final name = started
+    final interrupt = cpu.executedInterrupt;
+    final irq = cpu.interrupts;
+    final rows = Microcode.maxStepCount(mode, interrupts: irq);
+    final name = interrupt != null
+        ? tApp.interruptPurpose(tApp.interruptSource(interrupt))
+        : started
         ? Disassembler.disassemble(
             cpu.instructionRegister,
             mode: mode,
             operand: cpu.currentOperand,
           )
         : tApp.fetch;
-    final count = started
+    final count = interrupt != null
+        ? Microcode.interrupt.length
+        : started
         ? Microcode.stepCount(
             opcode,
             mode: mode,
@@ -61,7 +68,7 @@ class MicrocodePanel extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '0x${word.toRadixString(16).toUpperCase().padLeft(ControlWord.hexDigits(mode), '0')}',
+                      '0x${word.toRadixString(16).toUpperCase().padLeft(ControlWord.hexDigits(mode, interrupts: irq), '0')}',
                       style: const TextStyle(
                         fontFamily: Glass.mono,
                         fontSize: 11,
@@ -71,14 +78,18 @@ class MicrocodePanel extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 10),
-                for (int t = 0; t < Microcode.maxStepCount(mode); t++)
+                for (int t = 0; t < rows; t++)
                   _stepRow(
                     t,
                     count,
                     current,
                     opcode,
                     mode,
-                    last: t == Microcode.maxStepCount(mode) - 1,
+                    last: t == rows - 1,
+                    interrupt: interrupt != null,
+                    // Eight rows with interrupts: a pixel less each keeps
+                    // the board within a 1911 × 925 screen.
+                    tight: rows > 6,
                   ),
               ],
             ),
@@ -89,7 +100,7 @@ class MicrocodePanel extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final group in signalGroups(mode))
+                for (final group in signalGroups(mode, interrupts: irq))
                   if (group.signals.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 6),
@@ -141,18 +152,22 @@ class MicrocodePanel extends StatelessWidget {
     Opcode opcode,
     CpuMode mode, {
     required bool last,
+    bool interrupt = false,
+    bool tight = false,
   }) {
     final used = t < count;
     final isCurrent = t == current;
-    final stepWord = used
-        ? Microcode.controlWordAt(
+    final stepWord = !used
+        ? 0
+        : interrupt
+        ? Microcode.interrupt[t]
+        : Microcode.controlWordAt(
             opcode,
             t,
             mode: mode,
             carry: cpu.carryFlag,
             zero: cpu.zeroFlag,
-          )
-        : 0;
+          );
     final color = isCurrent
         ? Colors.white
         : used
@@ -160,7 +175,7 @@ class MicrocodePanel extends StatelessWidget {
         : const Color(0xFF4A525C);
     return Container(
       margin: EdgeInsets.only(bottom: last ? 0 : 3),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: EdgeInsets.symmetric(horizontal: 8, vertical: tight ? 3 : 4),
       decoration: BoxDecoration(
         color: isCurrent
             ? const Color(0xFF20283A)
