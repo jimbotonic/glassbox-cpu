@@ -9,6 +9,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_8_bit_cpu_simulator/core/assembler.dart';
 import 'package:flutter_8_bit_cpu_simulator/core/builtin_program_list.dart';
 import 'package:flutter_8_bit_cpu_simulator/core/cpu.dart';
 import 'package:flutter_8_bit_cpu_simulator/core/io/dsky.dart';
@@ -115,6 +116,35 @@ class _Driver {
     }
   }
 
+  /// Steers Snake to the dots, never straight back, until it has eaten
+  /// [dots]: a snake with a body for the picture.
+  void playSnake({required int dots}) {
+    final symbols = ((board as dynamic).assembly as AssemblyResult).symbols;
+    int ram(String name) => cpu.ram[symbols[name]!];
+    // Key, step on the 16x16 board (8-bit wrap), as in Snake's dirs.
+    const moves = [('2', 240), ('4', 255), ('6', 1), ('8', 16)];
+    for (int beat = 0; beat < 400 && ram('SCORE') < dots; beat++) {
+      final pos = ram('POS'), food = ram('FOOD'), step = ram('D');
+      final dRow = (food >> 4) - (pos >> 4), dCol = (food & 15) - (pos & 15);
+      final wanted = [
+        if (dRow < 0) '2',
+        if (dRow > 0) '8',
+        if (dCol < 0) '4',
+        if (dCol > 0) '6',
+      ];
+      final back = (256 - step) & 0xFF;
+      for (final (key, move) in moves) {
+        if (wanted.contains(key) && move != back && move != step) {
+          keypad(key);
+          break;
+        }
+      }
+      run(130);
+      if (cpu.halted) break;
+    }
+    run(400);
+  }
+
   Future<void> show() async {
     // ignore: invalid_use_of_protected_member
     (board as dynamic).setState(() {});
@@ -151,9 +181,7 @@ void main() {
       await start(t, 1);
       await _open(t, BuiltinProgramId.snake);
       final d = _Driver(t);
-      d.run(6000);
-      d.keypad('2');
-      d.run(9000);
+      d.playSnake(dots: 6);
       await d.show();
       await expectLater(
         find.byType(CPUSimulatorApp),
@@ -165,9 +193,7 @@ void main() {
       await start(t, 1);
       await _open(t, BuiltinProgramId.snake);
       final d = _Driver(t);
-      d.run(6000);
-      d.keypad('2');
-      d.run(9000);
+      d.playSnake(dots: 6);
       await d.show();
       await expectLater(
         find.byType(DevicesPanel),
