@@ -410,6 +410,33 @@ const List<ManualChapter> manualFr = [
           'Matrice de LED, 16 × 16',
           '8 LED, bit 7 à gauche. L’octet suivant est choisi ensuite.',
         ],
+        [
+          '9',
+          'DSKY, chiffre',
+          'Choisit l’un des 24 chiffres : PROG 0-1, VERB 2-3, NOUN 4-5, '
+              'puis R1 6-11, R2 12-17 et R3 18-23. `IN 9` le relit.',
+        ],
+        [
+          '10',
+          'DSKY, données',
+          "`'0'`-`'9'`, `'+'`, `'-'` ou un blanc pour ce chiffre. Le chiffre "
+              'suivant est choisi ensuite.',
+        ],
+        [
+          '11',
+          'DSKY, voyants',
+          'Un bit par voyant : 7 RESTART, 6 PROG, 5 GIMBAL LOCK, 4 TEMP, '
+              '3 OPR ERR, 2 KEY REL, 1 NO ATT, 0 UPLINK ACTY.',
+        ],
+        [
+          '12',
+          'DSKY, touches',
+          "`IN` : la dernière touche, lue une fois : `'0'`-`'9'`, "
+              "`'V'` VERB, `'N'` NOUN, `'E'` ENTR, `'R'` RSET, `'C'`, `'P'`, "
+              "`'K'`, `'+'`, `'-'` ; 0 sinon. `OUT` : 1 allume COMP "
+              'ACTY, 2 fait clignoter VERB et NOUN, 4 permet l’interruption '
+              'clavier, 0x80 efface tous les chiffres.',
+        ],
       ],
     ),
     ManualText(
@@ -445,6 +472,29 @@ const List<ManualChapter> manualFr = [
       '        OUT 7         ; select byte 11\n'
       '        LDI 0x40      ; bit 7-9%8 = 6\n'
       '        OUT 8\n'
+      '        HLT',
+    ),
+    ManualText(
+      'Le **DSKY** reprend l’afficheur et le clavier de l’ordinateur de '
+      'guidage d’Apollo : PROG, VERB et NOUN, trois registres d’un signe '
+      'et cinq chiffres, huit voyants et 19 touches. Choisissez un chiffre '
+      'sur le port 9, puis écrivez des caractères sur le port 10 : chacun '
+      'passe au chiffre suivant, un registre prend donc six écritures. '
+      'Cliquez sur le DSKY pour y taper : V, N, chiffres, + et −, C, P, K, '
+      'Entrée et R. Avec le bit 2 du port 12 et l’interrupteur '
+      'Interruptions, une touche appelle la routine en 0x14, comme le '
+      'clavier.',
+    ),
+    ManualCode(
+      '; VERB 16 on the DSKY\n'
+      '        LDI 2         ; VERB: digits 2-3\n'
+      '        OUT 9\n'
+      "        LDI '1'\n"
+      '        OUT 10        ; then digit 3\n'
+      "        LDI '6'\n"
+      '        OUT 10\n'
+      '        LDI 0x40      ; the PROG lamp\n'
+      '        OUT 11\n'
       '        HLT',
     ),
     ManualHeading('Matériel réel'),

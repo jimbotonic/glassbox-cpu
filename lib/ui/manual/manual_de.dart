@@ -398,6 +398,33 @@ const List<ManualChapter> manualDe = [
           'LED-Matrix, 16 × 16',
           '8 LEDs, Bit 7 links. Danach ist das nächste Byte gewählt.',
         ],
+        [
+          '9',
+          'DSKY, Ziffer',
+          'Wählt eine der 24 Ziffern: PROG 0-1, VERB 2-3, NOUN 4-5, dann R1 '
+              '6-11, R2 12-17 und R3 18-23. `IN 9` liest sie zurück.',
+        ],
+        [
+          '10',
+          'DSKY, Daten',
+          "`'0'`-`'9'`, `'+'`, `'-'` oder ein Leerzeichen für diese Ziffer. "
+              'Danach ist die nächste Ziffer gewählt.',
+        ],
+        [
+          '11',
+          'DSKY, Lampen',
+          'Ein Bit pro Lampe: 7 RESTART, 6 PROG, 5 GIMBAL LOCK, 4 TEMP, 3 OPR '
+              'ERR, 2 KEY REL, 1 NO ATT, 0 UPLINK ACTY.',
+        ],
+        [
+          '12',
+          'DSKY, Tasten',
+          "`IN`: die letzte Taste, einmal gelesen: `'0'`-`'9'`, `'V'` VERB, "
+              "`'N'` NOUN, `'E'` ENTR, `'R'` RSET, `'C'`, `'P'`, `'K'`, "
+              "`'+'`, `'-'`; 0 wenn keine. `OUT`: 1 schaltet COMP ACTY ein, 2 "
+              'lässt VERB und NOUN blinken, 4 erlaubt den Tasten-Interrupt, '
+              '0x80 löscht alle Ziffern.',
+        ],
       ],
     ),
     ManualText(
@@ -433,6 +460,28 @@ const List<ManualChapter> manualDe = [
       '        OUT 7         ; select byte 11\n'
       '        LDI 0x40      ; bit 7-9%8 = 6\n'
       '        OUT 8\n'
+      '        HLT',
+    ),
+    ManualText(
+      'Der **DSKY** ist der Anzeige und Tastatur des Apollo Guidance '
+      'Computer nachempfunden: PROG, VERB und NOUN, drei Register aus '
+      'Vorzeichen und fünf Ziffern, acht Lampen und 19 Tasten. Wähle eine '
+      'Ziffer an Port 9 und schreibe dann Zeichen an Port 10: Jedes rückt '
+      'zur nächsten Ziffer, ein Register braucht also sechs Schreibvorgänge. '
+      'Klick den DSKY an, um darauf zu tippen: V, N, Ziffern, + und −, C, P, '
+      'K, Eingabe und R. Mit Bit 2 von Port 12 und dem Schalter Interrupts '
+      'ruft eine Taste die Routine bei 0x14 auf, wie das Tastenfeld.',
+    ),
+    ManualCode(
+      '; VERB 16 on the DSKY\n'
+      '        LDI 2         ; VERB: digits 2-3\n'
+      '        OUT 9\n'
+      "        LDI '1'\n"
+      '        OUT 10        ; then digit 3\n'
+      "        LDI '6'\n"
+      '        OUT 10\n'
+      '        LDI 0x40      ; the PROG lamp\n'
+      '        OUT 11\n'
       '        HLT',
     ),
     ManualHeading('Echte Hardware'),

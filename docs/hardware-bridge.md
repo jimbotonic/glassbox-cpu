@@ -23,6 +23,7 @@ GlassBox can mirror its I/O ports to a real board, so a program that writes to t
 | MAX7219 8×8 LED matrix module          | 3–4         | SPI  | Not detectable: set `USE_MATRIX` / pass `--matrix`. Shows the 8×8 interface; the 16×16 one (ports 7–8) is not mirrored yet. |
 | 4×4 membrane keypad                    | 5           | GPIO | Not detectable: set `USE_KEYPAD` / pass `--keypad`.      |
 | Passive piezo buzzer                   | 6           | GPIO | Not detectable: set `USE_BUZZER` / pass `--buzzer`. A *passive* buzzer: an active one only beeps at its own pitch. |
+| DSKY                                   | 9–12        | —    | Simulated only for now: the bridges ignore ports 9–12. |
 
 Any subset works. A board with only an OLED still shows everything; the board reports what it has when GlassBox connects.
 

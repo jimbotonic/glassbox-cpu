@@ -371,6 +371,32 @@ const List<ManualChapter> manualEn = [
           'LED matrix, 16 × 16',
           '8 LEDs, bit 7 on the left. The next byte is selected after it.',
         ],
+        [
+          '9',
+          'DSKY, digit',
+          'Selects one of the 24 digits: PROG 0-1, VERB 2-3, NOUN 4-5, then '
+              'R1 6-11, R2 12-17 and R3 18-23. `IN 9` reads it back.',
+        ],
+        [
+          '10',
+          'DSKY, data',
+          "`'0'`-`'9'`, `'+'`, `'-'` or a blank for that digit. The next "
+              'digit is selected after it.',
+        ],
+        [
+          '11',
+          'DSKY, lamps',
+          'One bit per lamp: 7 RESTART, 6 PROG, 5 GIMBAL LOCK, 4 TEMP, 3 OPR '
+              'ERR, 2 KEY REL, 1 NO ATT, 0 UPLINK ACTY.',
+        ],
+        [
+          '12',
+          'DSKY, keys',
+          "`IN`: the last key, read once: `'0'`-`'9'`, `'V'` VERB, `'N'` "
+              "NOUN, `'E'` ENTR, `'R'` RSET, `'C'`, `'P'`, `'K'`, `'+'`, "
+              "`'-'`; 0 if none. `OUT`: 1 lights COMP ACTY, 2 flashes VERB "
+              'and NOUN, 4 lets a key interrupt, 0x80 blanks every digit.',
+        ],
       ],
     ),
     ManualText(
@@ -405,6 +431,28 @@ const List<ManualChapter> manualEn = [
       '        OUT 7         ; select byte 11\n'
       '        LDI 0x40      ; bit 7-9%8 = 6\n'
       '        OUT 8\n'
+      '        HLT',
+    ),
+    ManualText(
+      'The **DSKY** is drawn after the display and keyboard of the Apollo '
+      'Guidance Computer: PROG, VERB and NOUN, three registers of a sign and '
+      'five digits, eight lamps and 19 keys. Select a digit on port 9, then '
+      'write characters to port 10: each one moves to the next digit, so a '
+      'register takes six writes. Click the DSKY to type on it: V, N, '
+      'digits, + and −, C, P, K, Enter and R. With bit 2 of port 12 set and '
+      'the Interrupts switch on, a key calls the handler at 0x14, as the '
+      'keypad does.',
+    ),
+    ManualCode(
+      '; VERB 16 on the DSKY\n'
+      '        LDI 2         ; VERB: digits 2-3\n'
+      '        OUT 9\n'
+      "        LDI '1'\n"
+      '        OUT 10        ; then digit 3\n'
+      "        LDI '6'\n"
+      '        OUT 10\n'
+      '        LDI 0x40      ; the PROG lamp\n'
+      '        OUT 11\n'
       '        HLT',
     ),
     ManualHeading('Real hardware'),

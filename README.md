@@ -53,7 +53,7 @@ Live demo: [glassbox.dubuisson.ch](https://glassbox.dubuisson.ch)
 
 **Devices and hardware** (Extended CPU)
 
-- A **16×2 text LCD** (HD44780 command set, custom characters), a **16×16 LED matrix** (with an 8×8 interface for simple programs) and a **4×4 keypad** on I/O ports. The devices panel shows only the devices the program uses, the matrix taking the height the others leave.
+- A **16×2 text LCD** (HD44780 command set, custom characters), a **16×16 LED matrix** (with an 8×8 interface for simple programs) and a **4×4 keypad** and a **DSKY** after Apollo's display and keyboard on I/O ports. The devices panel shows only the devices the program uses, the matrix taking the height the others leave.
 - **Real hardware bridge:** mirror the ports to a physical LCD, LED matrix, OLED and keypad over USB serial or Wi-Fi.
 
 ## Languages
@@ -146,10 +146,16 @@ The ALU always works on A and B, so ADD, SUB, AND, OR, XOR, CMP, ADI and SBI ove
 | 6    | Buzzer                    | out       | A note until the next write: 0 silent, 1–127 MIDI note (60 = C4, 69 = A4 at 440 Hz). Sound in the web version |
 | 7    | LED matrix 16×16: address | out       | Selects the byte (0–31) for the next pixel byte. `IN 7` reads it       |
 | 8    | LED matrix 16×16: pixels  | out       | 8 LEDs, bit 7 on the left; the next byte is selected after it. `IN 8` reads the selected byte |
+| 9    | DSKY: digit               | out       | Selects one of 24 digits: PROG 0–1, VERB 2–3, NOUN 4–5, R1 6–11, R2 12–17, R3 18–23. `IN 9` reads it |
+| 10   | DSKY: data                | out       | `'0'`–`'9'`, `'+'`, `'-'` or a blank to that digit; the next digit is selected after it |
+| 11   | DSKY: lamps               | out       | One bit per lamp: 7 RESTART, 6 PROG, 5 GIMBAL LOCK, 4 TEMP, 3 OPR ERR, 2 KEY REL, 1 NO ATT, 0 UPLINK ACTY |
+| 12   | DSKY: keys and mode       | in / out  | `IN`: the last key, read once (`'0'`–`'9'`, `'V'` VERB, `'N'` NOUN, `'E'` ENTR, `'R'` RSET, `'C'`, `'P'`, `'K'`, `'+'`, `'-'`); 0 if none. `OUT`: bit 0 COMP ACTY, bit 1 flashes VERB and NOUN, bit 2 key interrupt, bit 7 blanks every digit |
 
 Like the real HD44780, the LCD starts with its display off: send `0x38` and `0x0C` first.
 
 The LED matrix has 16×16 LEDs and two ways in. Ports 3–4 draw 8×8 pixels, each lighting 2×2 LEDs, so the first programs fill the whole matrix. Ports 7–8 reach every LED: the matrix is 32 bytes of video memory, two per row, left half first. The LED at row r, column c is in byte (16r + c) / 8, at bit 7 − c % 8, so for a cell number `16r + c` three `SHR` give the byte.
+
+The DSKY is drawn after the Apollo Guidance Computer's display and keyboard. Select a digit on port 9, then write characters to port 10: each moves on to the next digit, so a register takes six writes. Click the DSKY to type on it with the computer's keyboard. The two Apollo programs use it: the DSKY shows VERB 16 NOUN 36 and the lamp test, the 1202 alarm its PROG lamp and flashing V05 N09. When the DSKY shares the column with other devices it draws in a compact form.
 
 ### Timer and interrupts
 

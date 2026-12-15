@@ -141,6 +141,18 @@ abstract class BoardStrings {
   String get dataRole; // 'data'
   String get rowRole; // 'row'
   String get addressRole; // 'address'
+  String get dsky; // 'DSKY'
+  String get dskyCellPort; // 'DSKY digit'
+  String get dskyDataPort; // 'DSKY data'
+  String get dskyLampPort; // 'DSKY lamps'
+  String get dskyKeyPort; // 'DSKY keys and mode'
+  String get digitRole; // 'digit'
+  String get lampsRole; // 'lamps'
+  String get keysRole; // 'keys'
+  String dskyNext(int cell); // 'next digit 6'
+  String get dskyTyping; // 'typing goes to the DSKY'
+  String get dskyClickToType; // 'click it to type'
+  String dskySemantics(String text); // 'DSKY display: …'
 
   /// Label of a part a board reports, by its protocol name (`lcd`, …).
   String hardwarePart(String part);
@@ -474,6 +486,30 @@ class _En implements BoardStrings {
   String get rowRole => 'row';
   @override
   String get addressRole => 'address';
+  @override
+  String get dsky => 'DSKY';
+  @override
+  String get dskyCellPort => 'DSKY digit';
+  @override
+  String get dskyDataPort => 'DSKY data';
+  @override
+  String get dskyLampPort => 'DSKY lamps';
+  @override
+  String get dskyKeyPort => 'DSKY keys and mode';
+  @override
+  String get digitRole => 'digit';
+  @override
+  String get lampsRole => 'lamps';
+  @override
+  String get keysRole => 'keys';
+  @override
+  String dskyNext(int cell) => 'next digit $cell';
+  @override
+  String get dskyTyping => 'typing goes to the DSKY';
+  @override
+  String get dskyClickToType => 'click it to type';
+  @override
+  String dskySemantics(String text) => 'DSKY display: $text';
   @override
   String hardwarePart(String part) => switch (part) {
     'lcd' => 'HD44780 text LCD',
@@ -890,6 +926,30 @@ class _Fr implements BoardStrings {
   String get rowRole => 'ligne';
   @override
   String get addressRole => 'adresse';
+  @override
+  String get dsky => 'DSKY';
+  @override
+  String get dskyCellPort => 'chiffre du DSKY';
+  @override
+  String get dskyDataPort => 'données du DSKY';
+  @override
+  String get dskyLampPort => 'voyants du DSKY';
+  @override
+  String get dskyKeyPort => 'touches et mode du DSKY';
+  @override
+  String get digitRole => 'chiffre';
+  @override
+  String get lampsRole => 'voyants';
+  @override
+  String get keysRole => 'touches';
+  @override
+  String dskyNext(int cell) => 'prochain chiffre : $cell';
+  @override
+  String get dskyTyping => 'la frappe va au DSKY';
+  @override
+  String get dskyClickToType => 'cliquer pour taper';
+  @override
+  String dskySemantics(String text) => 'Affichage du DSKY : $text';
   @override
   String hardwarePart(String part) => switch (part) {
     'lcd' => 'LCD texte HD44780',
@@ -1308,6 +1368,30 @@ class _De implements BoardStrings {
   String get rowRole => 'Zeile';
   @override
   String get addressRole => 'Adresse';
+  @override
+  String get dsky => 'DSKY';
+  @override
+  String get dskyCellPort => 'DSKY-Ziffer';
+  @override
+  String get dskyDataPort => 'DSKY-Daten';
+  @override
+  String get dskyLampPort => 'DSKY-Lampen';
+  @override
+  String get dskyKeyPort => 'DSKY-Tasten und -Modus';
+  @override
+  String get digitRole => 'Ziffer';
+  @override
+  String get lampsRole => 'Lampen';
+  @override
+  String get keysRole => 'Tasten';
+  @override
+  String dskyNext(int cell) => 'nächste Ziffer $cell';
+  @override
+  String get dskyTyping => 'Tastatur schreibt in den DSKY';
+  @override
+  String get dskyClickToType => 'zum Tippen anklicken';
+  @override
+  String dskySemantics(String text) => 'DSKY-Anzeige: $text';
   @override
   String hardwarePart(String part) => switch (part) {
     'lcd' => 'HD44780-Text-LCD',

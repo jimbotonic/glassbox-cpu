@@ -61,6 +61,9 @@ class CPULayout extends StatelessWidget {
 
   // Devices
   final ValueChanged<String> onKeypadKey;
+
+  /// The user pressed a DSKY key, by its name.
+  final ValueChanged<String> onDskyKey;
   final HardwareController hardware;
 
   // Language
@@ -92,6 +95,7 @@ class CPULayout extends StatelessWidget {
     required this.onBreakpointsChanged,
     required this.onCursorAddressChanged,
     required this.onKeypadKey,
+    required this.onDskyKey,
     required this.hardware,
     required this.onLangChanged,
   });
@@ -221,6 +225,7 @@ class CPULayout extends StatelessWidget {
             final panel = DevicesPanel(
               cpu: cpu,
               onKey: onKeypadKey,
+              onDskyKey: onDskyKey,
               hardware: hardware,
               usedPorts: assembly == null
                   ? null

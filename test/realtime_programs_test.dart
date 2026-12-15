@@ -2,6 +2,7 @@ import 'package:flutter_8_bit_cpu_simulator/core/assembler.dart';
 import 'package:flutter_8_bit_cpu_simulator/core/builtin_program_list.dart';
 import 'package:flutter_8_bit_cpu_simulator/core/cpu.dart';
 import 'package:flutter_8_bit_cpu_simulator/core/io/buzzer.dart';
+import 'package:flutter_8_bit_cpu_simulator/core/io/dsky.dart';
 import 'package:flutter_8_bit_cpu_simulator/core/io/keypad.dart';
 import 'package:flutter_8_bit_cpu_simulator/core/io/led_matrix.dart';
 import 'package:flutter_8_bit_cpu_simulator/core/io/text_lcd.dart';
@@ -56,6 +57,17 @@ class _Run {
     }
     expect(keypad.pending, isNull, reason: 'key $key was never read');
   }
+
+  /// Presses the DSKY's [key] and runs until the program has read it.
+  void pressDsky(String key) {
+    final dsky = this.dsky..press(key);
+    for (int i = 0; i < 100000 && dsky.pending != null; i++) {
+      tick();
+    }
+    expect(dsky.pending, isNull, reason: 'DSKY key $key was never read');
+  }
+
+  Dsky get dsky => cpu.io.device<Dsky>()!;
 
   String line(int row) {
     final lcd = cpu.io.device<TextLcd>()!;
@@ -328,39 +340,62 @@ void main() {
 
   group('DSKY', () {
     void type(_Run r, String keys) {
-      for (final k in keys.split('')) {
-        r.press(k);
+      for (final k in keys.split(' ')) {
+        r.pressDsky(k);
       }
-      r.run(1500);
+      // The clock's handler takes most of the CPU at 1 kHz: the display
+      // fills in a few thousand cycles.
+      r.run(4000);
     }
 
-    test('V16 N36 ENTR shows the mission clock in seconds', () {
+    // The clock in RAM, and as R3 shows it: hundredths of a second.
+    int clock(_Run r) {
+      final at = r.assembled.symbols['CLOCK']!;
+      return int.parse(String.fromCharCodes(r.cpu.ram.sublist(at + 1, at + 6)));
+    }
+
+    int r3(_Run r) => int.parse(r.dsky.text(Dsky.r3, 6).substring(1));
+
+    test('VERB 16 NOUN 36 ENTR shows the mission clock in R3', () {
       final r = _Run(BuiltinProgramId.dsky);
       r.run(1000);
-      expect(r.line(0), 'V-- N--');
-      type(r, 'A16B36');
-      expect(r.line(0), 'V16 N36');
-      type(r, '#');
-      final t0 = r.cpu.outputRegister;
+      expect(r.dsky.text(0, 6), '00    ');
+      type(r, 'VERB 1 6 NOUN 3 6');
+      expect(r.dsky.text(Dsky.verb, 4), '1636');
+      type(r, '7');
+      expect(r.dsky.text(Dsky.verb, 4), '1636', reason: 'NOUN is full');
+      expect(r.dsky.text(Dsky.r3, 6), '      ');
+      type(r, 'ENTR');
+      final t0 = clock(r);
+      expect(r.dsky.text(Dsky.r3, 1), '+');
       r.run(5000);
-      expect(r.cpu.outputRegister - t0, inInclusiveRange(4, 6));
+      // Hundredths of a second, counted a tenth at a time.
+      expect(clock(r) - t0, inInclusiveRange(400, 600));
+      expect(clock(r) % 10, 0);
+      // R3 shows it a print behind at most.
+      expect(r3(r), inInclusiveRange(clock(r) - 200, clock(r)));
+      expect(r.dsky.text(Dsky.r1, 12), '            ');
       r.expectStackClear();
     });
 
     test('V35 is the lamp test; anything else is OPR ERR; RSET clears', () {
       final r = _Run(BuiltinProgramId.dsky);
       r.run(1000);
-      type(r, 'A35#');
-      expect(r.line(1), '88888');
-      expect(r.note, 81);
-      type(r, '*');
-      expect(r.line(1), isEmpty);
-      expect(r.note, 0);
-      type(r, 'A99#');
-      expect(r.line(1), 'OPR ERR');
-      expect(r.note, 40);
-      type(r, '*A16B37#');
-      expect(r.line(1), 'OPR ERR', reason: 'V16 needs N36');
+      type(r, 'VERB 3 5 ENTR');
+      expect(r.dsky.text(0, Dsky.cells), '8' * Dsky.cells);
+      expect(r.dsky.lampBits, 0xFF);
+      expect(r.dsky.compActy, isTrue);
+      expect(r.dsky.flashing, isTrue);
+      type(r, 'RSET');
+      expect(r.dsky.text(0, 6), '0035  ');
+      expect(r.dsky.text(Dsky.r1, 18).trim(), isEmpty);
+      expect(r.dsky.lampBits, 0);
+      expect(r.dsky.flashing, isFalse);
+      type(r, 'VERB 9 9 ENTR');
+      expect(r.dsky.lampOn(3), isTrue, reason: 'OPR ERR');
+      type(r, 'RSET VERB 1 6 NOUN 3 7 ENTR');
+      expect(r.dsky.lampOn(3), isTrue, reason: 'V16 needs N36');
+      expect(r.dsky.text(Dsky.r3, 6).trim(), isEmpty);
       r.expectStackClear();
     });
   });
@@ -369,28 +404,41 @@ void main() {
     test('calm, flooded, 1202, restart, and the Eagle lands', () {
       final r = _Run(BuiltinProgramId.alarm1202);
       int most = 0;
+      bool busy = false;
       void watch(int cycles) {
         for (int i = 0; i < cycles && !r.cpu.halted; i++) {
           r.tick();
           final used = _bits(r.ram('bar'));
           if (used > most) most = used;
+          if (r.dsky.compActy) busy = true;
         }
       }
 
       watch(3000);
-      expect(r.line(0), 'P63 DESCENT');
+      expect(r.dsky.text(0, 6), '630663', reason: 'P63, V06 N63');
       expect(most, lessThanOrEqualTo(1), reason: 'jobs keep up');
-      r.press('1'); // the radar switch set wrong
+      expect(busy, isTrue, reason: 'COMP ACTY while a job runs');
+      expect(r.dsky.lampBits, 0);
+      r.pressDsky('1'); // the radar switch set wrong
       watch(8000);
       expect(most, 7, reason: 'every core set taken');
-      expect(r.line(1), startsWith('1202 ALARM '));
+      expect(r.dsky.text(Dsky.verb, 4), '0509');
+      expect(r.dsky.text(Dsky.r1, 6), ' 01202');
+      expect(r.dsky.lampOn(6), isTrue, reason: 'PROG');
+      expect(r.dsky.lampOn(7), isTrue, reason: 'RESTART');
+      expect(r.dsky.flashing, isTrue);
+      expect(int.parse(r.dsky.text(Dsky.r2 + 5, 1)), greaterThan(0));
       expect(r.note, 88);
       final altitude = r.cpu.outputRegister;
       expect(altitude, greaterThan(0));
-      r.press('0');
+      r.pressDsky('0');
+      watch(2000);
+      expect(r.dsky.lampBits, 0);
+      expect(r.dsky.flashing, isFalse);
       watch(100000);
       expect(r.cpu.halted, isTrue);
-      expect(r.line(0), 'EAGLE HAS LANDED');
+      expect(r.dsky.text(Dsky.prog, 2), '68', reason: 'P68: landed');
+      expect(r.dsky.compActy, isFalse);
       expect(r.cpu.outputRegister, 0);
       expect(r.note, 0);
       r.expectStackClear();

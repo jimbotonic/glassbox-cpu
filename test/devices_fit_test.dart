@@ -8,6 +8,7 @@ import 'package:flutter_8_bit_cpu_simulator/l10n/editor_strings.dart';
 import 'package:flutter_8_bit_cpu_simulator/l10n/l10n.dart';
 import 'package:flutter_8_bit_cpu_simulator/main.dart';
 import 'package:flutter_8_bit_cpu_simulator/ui/board/devices_panel.dart';
+import 'package:flutter_8_bit_cpu_simulator/ui/board/dsky_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'app_fonts.dart';
@@ -57,24 +58,25 @@ void main() {
   });
   setUp(() => DevicesPanel.showAll.value = false);
 
-  // Programs with the most devices: matrix, keypad and buzzer; LCD,
-  // keypad and buzzer; and all four.
+  // Programs with the most devices: matrix, keypad and buzzer; the full
+  // DSKY and the buzzer; the compact DSKY, matrix and buzzer.
   const programs = {
     BuiltinProgramId.snake: 'matrix 16x16',
-    BuiltinProgramId.dsky: 'no matrix',
-    BuiltinProgramId.alarm1202: 'matrix 8x8',
+    BuiltinProgramId.dsky: 'full DSKY',
+    BuiltinProgramId.alarm1202: 'compact DSKY, matrix 8x8',
+  };
+  // Whether the program shows the DSKY, and in its compact form.
+  const dskyCompact = {
+    BuiltinProgramId.dsky: false,
+    BuiltinProgramId.alarm1202: true,
   };
   // Smallest side of the matrix drawing, by program and window height.
   final minGrid = {
     (BuiltinProgramId.snake, 925.0): 180.0,
     (BuiltinProgramId.snake, 1080.0): 300.0,
-    (BuiltinProgramId.alarm1202, 925.0): 128.0,
-    (BuiltinProgramId.alarm1202, 1080.0): 128.0,
+    (BuiltinProgramId.alarm1202, 925.0): 120.0,
+    (BuiltinProgramId.alarm1202, 1080.0): 120.0,
   };
-  // Display, LCD, keypad, buzzer and matrix are taller than the column
-  // at 925 px: the 1202 alarm, the one program with all four devices,
-  // scrolls there.
-  final mayScroll = {(BuiltinProgramId.alarm1202, 925.0)};
 
   for (final lang in Lang.values) {
     for (final size in const [Size(1911, 925), Size(1920, 1080)]) {
@@ -105,8 +107,13 @@ void main() {
           for (final MapEntry(key: id, value: what) in programs.entries) {
             await _open(t, id);
             expect(overflows, isEmpty, reason: '$id');
-            if (!mayScroll.contains((id, size.height))) {
-              expect(_devicesScroll(t), 0, reason: '$id ($what) scrolls');
+            expect(_devicesScroll(t), 0, reason: '$id ($what) scrolls');
+            final dsky = find.byType(DskyView);
+            if (dskyCompact[id] case final compact?) {
+              expect(dsky, findsOneWidget, reason: '$id shows the DSKY');
+              expect(t.widget<DskyView>(dsky).compact, compact, reason: '$id');
+            } else {
+              expect(dsky, findsNothing, reason: '$id');
             }
             final grid = _matrixSize(t);
             if (minGrid[(id, size.height)] case final min?) {

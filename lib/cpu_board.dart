@@ -7,6 +7,7 @@ import 'core/cpu.dart';
 import 'core/cpu_mode.dart';
 import 'audio/buzzer_sound.dart';
 import 'core/io/buzzer.dart';
+import 'core/io/dsky.dart';
 import 'core/io/keypad.dart';
 import 'l10n/l10n.dart';
 import 'ui/hardware/hardware_controller.dart';
@@ -320,6 +321,9 @@ class _CPUBoardState extends State<CPUBoard> {
         },
         onKeypadKey: (key) {
           setState(() => cpu.io.device<Keypad>()?.press(key));
+        },
+        onDskyKey: (key) {
+          setState(() => cpu.io.device<Dsky>()?.press(key));
         },
         hardware: hardware,
         onLangChanged: _onLangChanged,

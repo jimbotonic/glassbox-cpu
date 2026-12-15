@@ -9,6 +9,7 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../core/control_word.dart';
 import '../../core/cpu.dart';
+import '../../core/io/dsky.dart';
 import '../../core/io/io_ports.dart';
 import '../../core/io/keypad.dart';
 import '../../core/io/led_matrix.dart';
@@ -17,6 +18,7 @@ import '../hardware/hardware_controller.dart';
 import '../hardware/hardware_dialog.dart';
 import '../../l10n/board_strings.dart';
 import '../theme/glass.dart';
+import 'dsky_view.dart';
 import 'glass_widgets.dart';
 
 /// The devices on the I/O ports, drawn as the hardware would look. A card
@@ -27,6 +29,9 @@ class DevicesPanel extends StatelessWidget {
 
   /// The user pressed a keypad key.
   final ValueChanged<String> onKey;
+
+  /// The user pressed a DSKY key, by its name in [Dsky.keys].
+  final ValueChanged<String> onDskyKey;
 
   /// The link to a real board mirroring these devices.
   final HardwareController hardware;
@@ -48,6 +53,7 @@ class DevicesPanel extends StatelessWidget {
     super.key,
     required this.cpu,
     required this.onKey,
+    required this.onDskyKey,
     required this.hardware,
     this.usedPorts,
     this.fill = false,
@@ -82,6 +88,7 @@ class DevicesPanel extends StatelessWidget {
     final matrix = shown<LedMatrix>();
     final keypad = shown<Keypad>();
     final buzzer = shown<Buzzer>();
+    final dsky = shown<Dsky>();
     final t = tBoard;
     final hidden =
         used != null &&
@@ -90,6 +97,7 @@ class DevicesPanel extends StatelessWidget {
           io.device<LedMatrix>(),
           io.device<Keypad>(),
           io.device<Buzzer>(),
+          io.device<Dsky>(),
         ].any((d) => d != null && !d.ports.any(used.contains));
 
     // The matrix shows the interface the program draws through.
@@ -115,11 +123,30 @@ class DevicesPanel extends StatelessWidget {
             role: _role(buzzer),
             child: _BuzzerView(buzzer: buzzer),
           );
-    final small = [?lcdCard, ?keypadCard, ?buzzerCard];
-    // In a filled column: the LCD on its own row, the keypad and the
-    // buzzer side by side, the buzzer taking the width the keypad leaves.
+    // The full DSKY when it has the column to itself; the compact one
+    // beside other devices, or under the datapath.
+    final dskyCard = dsky == null
+        ? null
+        : _DeviceCard(
+            device: dsky,
+            role: _role(dsky),
+            child: DskyView(
+              dsky: dsky,
+              onKey: onDskyKey,
+              compact:
+                  !fill ||
+                  matrix != null ||
+                  lcd != null ||
+                  keypad != null,
+            ),
+          );
+    final small = [?lcdCard, ?keypadCard, ?buzzerCard, ?dskyCard];
+    // In a filled column: the LCD and the DSKY on their own rows, the
+    // keypad and the buzzer side by side, the buzzer taking the width the
+    // keypad leaves.
     final fillRows = <Widget>[
       ?lcdCard,
+      ?dskyCard,
       if (keypadCard != null && buzzerCard != null)
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -129,9 +156,12 @@ class DevicesPanel extends StatelessWidget {
             Expanded(child: buzzerCard),
           ],
         )
-      else
+      else if (keypadCard != null || matrix == null)
         ?keypadCard ?? buzzerCard,
     ];
+    // Without the keypad, the buzzer sits beside the matrix.
+    final buzzerBesideMatrix =
+        keypadCard == null && buzzerCard != null && matrix != null;
     final matrixCard = matrix == null
         ? null
         : _DeviceCard(
@@ -192,7 +222,18 @@ class DevicesPanel extends StatelessWidget {
             ],
             if (matrixCard != null) ...[
               if (fillRows.isNotEmpty) const SizedBox(height: 12),
-              Expanded(child: matrixCard),
+              Expanded(
+                child: buzzerBesideMatrix
+                    ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: matrixCard),
+                          const SizedBox(width: 12),
+                          SizedBox(width: 150, child: buzzerCard),
+                        ],
+                      )
+                    : matrixCard,
+              ),
             ],
           ] else
             Wrap(
@@ -551,8 +592,8 @@ class _MatrixView extends StatelessWidget {
   /// Side of the grid when it does not fill: 16 LEDs at 14 px.
   static const double fixedGrid = 224;
 
-  /// Smallest grid when it fills: 16 LEDs at 8 px.
-  static const double minGrid = 128;
+  /// Smallest grid when it fills: 16 LEDs at 7.5 px.
+  static const double minGrid = 120;
 
   @override
   Widget build(BuildContext context) {
