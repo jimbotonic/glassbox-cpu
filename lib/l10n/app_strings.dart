@@ -24,6 +24,7 @@ abstract class AppStrings {
   String get simple;
   String get detailed;
   String get aboutTooltip;
+  String get manualTooltip;
   String get stepBackTooltip;
   String get step; // first part of the two step buttons
   String get stepCycle; // 'cycle'
@@ -134,6 +135,8 @@ class _En implements AppStrings {
   String get detailed => 'Detailed';
   @override
   String get aboutTooltip => 'About GlassBox CPU';
+  @override
+  String get manualTooltip => 'User manual';
   @override
   String get stepBackTooltip => 'Step back: undo the last step';
   @override
@@ -300,6 +303,8 @@ class _Fr implements AppStrings {
   @override
   String get aboutTooltip => 'À propos de GlassBox CPU';
   @override
+  String get manualTooltip => "Mode d'emploi";
+  @override
   String get stepBackTooltip => 'Pas en arrière : annuler le dernier pas';
   @override
   String get step => 'Pas';
@@ -463,6 +468,8 @@ class _De implements AppStrings {
   String get detailed => 'Detailliert';
   @override
   String get aboutTooltip => 'Über GlassBox CPU';
+  @override
+  String get manualTooltip => 'Bedienungsanleitung';
   @override
   String get stepBackTooltip =>
       'Schritt zurück: letzten Schritt rückgängig machen';

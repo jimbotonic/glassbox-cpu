@@ -472,28 +472,16 @@ class _Module extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  // The name always shows in full; the role gives way.
-                  Text(name, style: Glass.panelTitle, maxLines: 1),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: RoleLabel(
-                      role: role,
-                      idle: idle,
-                      countText: countText,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    bits <= 4
-                        ? '0x${value.toRadixString(16).toUpperCase()}'
-                        : Glass.hex2(value),
-                    style: Glass.value,
-                  ),
-                ],
+              // The name always shows in full; the role gives way.
+              TitleRow(
+                name: Text(name, style: Glass.panelTitle, maxLines: 1),
+                role: RoleLabel(role: role, idle: idle, countText: countText),
+                value: Text(
+                  bits <= 4
+                      ? '0x${value.toRadixString(16).toUpperCase()}'
+                      : Glass.hex2(value),
+                  style: Glass.value,
+                ),
               ),
               const SizedBox(height: 3),
               Row(

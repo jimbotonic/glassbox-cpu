@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'core/io/ports_used.dart';
 import 'core/assembler.dart';
 import 'core/cpu.dart';
 import 'core/cpu_mode.dart';
@@ -9,6 +10,7 @@ import 'ui/about_dialog.dart';
 import 'ui/board/datapath.dart';
 import 'ui/board/devices_panel.dart';
 import 'ui/hardware/hardware_controller.dart';
+import 'ui/manual/manual_dialog.dart';
 import 'ui/board/microcode_panel.dart';
 import 'ui/board/narration_strip.dart';
 import 'ui/board/ram_panel.dart';
@@ -123,6 +125,7 @@ class CPULayout extends StatelessWidget {
             detailed: detailedView,
             onDetailedChanged: onDetailedViewChanged,
             onAbout: () => showAboutGlassBox(context),
+            onManual: () => showManual(context),
             clockHigh: clockHigh,
             isRunning: isRunning,
             halted: halted,
@@ -190,6 +193,7 @@ class CPULayout extends StatelessWidget {
       cpu: cpu,
       onKey: onKeypadKey,
       hardware: hardware,
+      usedPorts: assembly == null ? null : portsUsed(assembly!, cpu.mode),
     );
     // In the detailed view, at least as tall as the window allows: height
     // to spare goes to the datapath, whose cards grow a little. The simple

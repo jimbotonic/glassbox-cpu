@@ -18,6 +18,7 @@ class TopBar extends StatelessWidget {
   final bool detailed;
   final ValueChanged<bool> onDetailedChanged;
   final VoidCallback onAbout;
+  final VoidCallback onManual;
 
   final bool clockHigh;
   final bool isRunning;
@@ -39,6 +40,7 @@ class TopBar extends StatelessWidget {
     required this.detailed,
     required this.onDetailedChanged,
     required this.onAbout,
+    required this.onManual,
     required this.clockHigh,
     required this.isRunning,
     required this.halted,
@@ -118,7 +120,7 @@ class TopBar extends StatelessWidget {
     ],
   );
 
-  /// Machine and view switches, and the About button.
+  /// Machine and view switches, the manual (?) and About (i) buttons.
   List<Widget> _switches(AppStrings t, {bool compact = false}) => [
     Tooltip(
       message: t.modeTooltip(
@@ -161,50 +163,73 @@ class TopBar extends StatelessWidget {
     ),
     const SizedBox(width: 8),
     GlassButton(
-      icon: FluentIcons.info_24_regular,
-      tooltip: t.aboutTooltip,
-      onPressed: onAbout,
+      icon: FluentIcons.question_circle_24_regular,
+      tooltip: t.manualTooltip,
+      onPressed: onManual,
     ),
+    // Compact: About is reached from the manual, so the bar keeps the width
+    // it had before the ? button and stays on one line down to 1440 px.
+    if (!compact) ...[
+      const SizedBox(width: 6),
+      GlassButton(
+        icon: FluentIcons.info_24_regular,
+        tooltip: t.aboutTooltip,
+        onPressed: onAbout,
+      ),
+    ],
   ];
 
-  Widget _controls(AppStrings t) => Wrap(
-    spacing: 6,
-    runSpacing: 6,
-    children: [
-      GlassButton(
-        icon: FluentIcons.arrow_previous_24_regular,
-        tooltip: t.stepBackTooltip,
-        onPressed: onStepBack,
-      ),
-      GlassButton(
-        label: t.step,
-        detail: t.stepCycle,
-        tooltip: t.stepCycleTooltip,
-        onPressed: onStep,
-      ),
-      GlassButton(
-        label: t.step,
-        detail: t.stepInstruction,
-        tooltip: t.stepInstructionTooltip,
-        onPressed: onInstructionStep,
-      ),
-      GlassButton(
-        label: isRunning ? t.pause : t.run,
-        icon: isRunning
-            ? FluentIcons.pause_24_filled
-            : FluentIcons.play_24_filled,
-        primary: true,
-        tooltip: t.runTooltip,
-        onPressed: onRunToggle,
-      ),
-      GlassButton(
-        label: t.runToCursor,
-        tooltip: t.runToCursorTooltip,
-        onPressed: onRunToCursor,
-      ),
-      GlassButton(label: t.reset, tooltip: t.resetTooltip, onPressed: onReset),
-    ],
-  );
+  /// The execution buttons: one line in [row], else wrapping. A one-line
+  /// bar uses [row] because Wrap leaves its spacing out of its intrinsic
+  /// width, and FirstThatFits chooses a layout by that width.
+  Widget _controls(AppStrings t, {bool row = false}) {
+    final buttons = _controlButtons(t);
+    if (!row) return Wrap(spacing: 6, runSpacing: 6, children: buttons);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < buttons.length; i++) ...[
+          if (i > 0) const SizedBox(width: 6),
+          buttons[i],
+        ],
+      ],
+    );
+  }
+
+  List<Widget> _controlButtons(AppStrings t) => [
+    GlassButton(
+      icon: FluentIcons.arrow_previous_24_regular,
+      tooltip: t.stepBackTooltip,
+      onPressed: onStepBack,
+    ),
+    GlassButton(
+      label: t.step,
+      detail: t.stepCycle,
+      tooltip: t.stepCycleTooltip,
+      onPressed: onStep,
+    ),
+    GlassButton(
+      label: t.step,
+      detail: t.stepInstruction,
+      tooltip: t.stepInstructionTooltip,
+      onPressed: onInstructionStep,
+    ),
+    GlassButton(
+      label: isRunning ? t.pause : t.run,
+      icon: isRunning
+          ? FluentIcons.pause_24_filled
+          : FluentIcons.play_24_filled,
+      primary: true,
+      tooltip: t.runTooltip,
+      onPressed: onRunToggle,
+    ),
+    GlassButton(
+      label: t.runToCursor,
+      tooltip: t.runToCursorTooltip,
+      onPressed: onRunToCursor,
+    ),
+    GlassButton(label: t.reset, tooltip: t.resetTooltip, onPressed: onReset),
+  ];
 
   Widget _clock(
     BuildContext context,
@@ -285,7 +310,7 @@ class TopBar extends StatelessWidget {
       children: [
         _title(tagline: tagline),
         SizedBox(width: gap),
-        _controls(t),
+        _controls(t, row: true),
         SizedBox(width: gap),
         _clock(context, t, compact: true, bare: compact),
         SizedBox(width: gap),

@@ -84,6 +84,9 @@ abstract class BoardStrings {
   String boardButton(String board); // 'Board: uno'
   String get connecting; // 'Connecting…'
   String get realHardware; // 'Real hardware'
+  String get devicesShowAllTooltip;
+  String get devicesShowUsedTooltip;
+  String get devicesNoneUsed;
   String mirroredTo(String link);
   String get mirrorTooltip;
   String devicePort(int port, String name); // 'port 5 · keypad'
@@ -332,6 +335,15 @@ class _En implements BoardStrings {
   String get connecting => 'Connecting…';
   @override
   String get realHardware => 'Real hardware';
+  @override
+  String get devicesShowAllTooltip =>
+      'Also show the devices this program does not use';
+  @override
+  String get devicesShowUsedTooltip =>
+      'Show only the devices this program uses';
+  @override
+  String get devicesNoneUsed =>
+      'This program uses no device: plain OUT writes to the display.';
   @override
   String mirroredTo(String link) => 'Mirrored to $link';
   @override
@@ -687,6 +699,15 @@ class _Fr implements BoardStrings {
   String get connecting => 'Connexion…';
   @override
   String get realHardware => 'Matériel réel';
+  @override
+  String get devicesShowAllTooltip =>
+      'Afficher aussi les périphériques que ce programme n’utilise pas';
+  @override
+  String get devicesShowUsedTooltip =>
+      'N’afficher que les périphériques que ce programme utilise';
+  @override
+  String get devicesNoneUsed =>
+      'Ce programme n’utilise aucun périphérique : OUT seul écrit sur l’afficheur.';
   @override
   String mirroredTo(String link) => 'Reproduit sur $link';
   @override
@@ -1048,6 +1069,15 @@ class _De implements BoardStrings {
   String get connecting => 'Verbindet…';
   @override
   String get realHardware => 'Echte Hardware';
+  @override
+  String get devicesShowAllTooltip =>
+      'Auch die Geräte zeigen, die dieses Programm nicht benutzt';
+  @override
+  String get devicesShowUsedTooltip =>
+      'Nur die Geräte zeigen, die dieses Programm benutzt';
+  @override
+  String get devicesNoneUsed =>
+      'Dieses Programm benutzt kein Gerät: OUT allein schreibt in die Anzeige.';
   @override
   String mirroredTo(String link) => 'Gespiegelt auf $link';
   @override

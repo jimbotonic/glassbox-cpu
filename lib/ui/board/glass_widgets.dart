@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../../l10n/board_strings.dart';
 import '../theme/glass.dart';
@@ -518,4 +521,148 @@ class GlassCodeBlock extends StatelessWidget {
       ),
     ];
   }
+}
+
+/// A title row: [name], then [role] taking what is left, down to nothing,
+/// then [value] at the right end, on one baseline. If the name and the value
+/// alone are too wide, as "COMPTEUR DE PROGRAMME" is in a 1340 px window, the
+/// name is drawn smaller rather than cut.
+class TitleRow extends MultiChildRenderObjectWidget {
+  TitleRow({
+    super.key,
+    required Widget name,
+    required Widget role,
+    required Widget value,
+  }) : super(children: [name, role, value]);
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderTitleRow();
+}
+
+class TitleRowData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderTitleRow extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, TitleRowData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, TitleRowData> {
+  static const _afterName = 10.0;
+  static const _beforeValue = 8.0;
+
+  /// How much the name is scaled down: 1 when it fits.
+  double _scale = 1;
+
+  RenderBox get _name => firstChild!;
+  RenderBox get _role => childAfter(_name)!;
+  RenderBox get _value => lastChild!;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! TitleRowData) child.parentData = TitleRowData();
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      _afterName + _beforeValue + _value.getMinIntrinsicWidth(height);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _name.getMaxIntrinsicWidth(height) +
+      _afterName +
+      _role.getMaxIntrinsicWidth(height) +
+      _beforeValue +
+      _value.getMaxIntrinsicWidth(height);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _height((c) => c.getMinIntrinsicHeight(double.infinity));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _height((c) => c.getMaxIntrinsicHeight(double.infinity));
+
+  double _height(double Function(RenderBox) of) => [
+    for (final c in [_name, _role, _value]) of(c),
+  ].reduce(math.max);
+
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
+      defaultComputeDistanceToHighestActualBaseline(baseline);
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    const loose = BoxConstraints();
+    final height = [
+      for (final c in [_name, _role, _value]) c.getDryLayout(loose).height,
+    ].reduce(math.max);
+    final width = constraints.hasBoundedWidth
+        ? constraints.maxWidth
+        : computeMaxIntrinsicWidth(height);
+    return constraints.constrain(Size(width, height));
+  }
+
+  @override
+  void performLayout() {
+    final width = constraints.hasBoundedWidth
+        ? constraints.maxWidth
+        : computeMaxIntrinsicWidth(double.infinity);
+    const loose = BoxConstraints();
+    _value.layout(loose, parentUsesSize: true);
+    _name.layout(loose, parentUsesSize: true);
+    final room = width - _afterName - _beforeValue - _value.size.width;
+    _scale = _name.size.width <= room || room <= 0
+        ? 1
+        : room / _name.size.width;
+    final nameWidth = _name.size.width * _scale;
+    _role.layout(
+      BoxConstraints.tightFor(
+        width: math.max(0, room - nameWidth),
+      ).copyWith(minHeight: 0, maxHeight: double.infinity),
+      parentUsesSize: true,
+    );
+
+    // Line the three up on their baselines, the name's scaled with it.
+    double base(RenderBox c, double scale) =>
+        (c.getDistanceToBaseline(TextBaseline.alphabetic) ?? c.size.height) *
+        scale;
+    final top = math.max(
+      base(_name, _scale),
+      math.max(base(_role, 1), base(_value, 1)),
+    );
+    void place(RenderBox c, double x, double scale) =>
+        (c.parentData! as TitleRowData).offset = Offset(
+          x,
+          top - base(c, scale),
+        );
+    place(_name, 0, _scale);
+    place(_role, nameWidth + _afterName, 1);
+    place(_value, width - _value.size.width, 1);
+
+    final bottom = [
+      for (final (c, scale) in [(_name, _scale), (_role, 1.0), (_value, 1.0)])
+        (c.parentData! as TitleRowData).offset.dy + c.size.height * scale,
+    ].reduce(math.max);
+    size = constraints.constrain(Size(width, bottom));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final nameAt = (_name.parentData! as TitleRowData).offset + offset;
+    if (_scale == 1) {
+      context.paintChild(_name, nameAt);
+    } else {
+      context.pushTransform(
+        needsCompositing,
+        nameAt,
+        Matrix4.diagonal3Values(_scale, _scale, 1),
+        (context, o) => context.paintChild(_name, o),
+      );
+    }
+    for (final c in [_role, _value]) {
+      context.paintChild(c, (c.parentData! as TitleRowData).offset + offset);
+    }
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }
