@@ -225,20 +225,22 @@ class _En implements EditorStrings {
           'count on the display and a dot on the matrix both move. This '
           'is how an operating system multitasks.',
     BuiltinProgramId.snake =>
-      'Needs interrupts. Run at 1 kHz. Steer with 2 4 6 8, eat the '
-          'dots and grow, but don\'t bite yourself. The timer sets the '
-          'pace; the LED matrix is the game\'s memory, read back with IN '
-          '4.',
+      'Needs interrupts. Run at 1 kHz. Steer with 2 4 6 8 on the 16x16 '
+          'matrix, eat the dots and grow to 32, but don\'t bite yourself. '
+          'The timer sets the pace; the matrix is the game\'s memory, 32 '
+          'bytes read back with IN 8.',
     BuiltinProgramId.dsky =>
       'Needs interrupts. Run at 1 kHz. Talk to the computer like the '
-          'Apollo crews: A = VERB, B = NOUN, two digits each, # = ENTR, * '
-          '= RSET. V16 N36 shows the mission clock, V35 tests the lamps, '
-          'anything else is OPR ERR.',
+          'Apollo crews, on the DSKY: VERB, two digits, NOUN, two digits, '
+          'ENTR. Click the DSKY to type on it. V16 N36 shows the mission '
+          'clock in R3, V35 tests the lamps, anything else lights OPR ERR; '
+          'RSET clears.',
     BuiltinProgramId.alarm1202 =>
-      'Needs interrupts. Run at 1 kHz. The radar asks for jobs, each '
-          'taking a core set (top row of the matrix). Key 1 floods it, as '
-          'on Apollo 11: alarm 1202, restart, and guidance still lands '
-          'the Eagle. Key 0 sets the switch right.',
+      'Needs interrupts. Run at 1 kHz. P63, the descent: the radar asks '
+          'for jobs, each taking a core set (top row of the matrix) and '
+          'lighting COMP ACTY. DSKY key 1 floods it, as on Apollo 11: the '
+          'PROG lamp, V05 N09 flashing with 1202, a restart, and guidance '
+          'still lands the Eagle (P68). Key 0 sets the switch right.',
     BuiltinProgramId.counter => 'Counts from 0 to 255 continuously',
     BuiltinProgramId.binaryBlinker => 'Alternates between 0 and 1 continuously',
     BuiltinProgramId.fibonacci =>
@@ -546,21 +548,23 @@ class _Fr implements EditorStrings {
           'l’afficheur et le point sur la matrice avancent ensemble, '
           'comme dans un système d’exploitation.',
     BuiltinProgramId.snake =>
-      'Avec interruptions. À 1 kHz. Dirigez avec 2 4 6 8, mangez les '
-          'points et grandissez, sans vous mordre. La minuterie donne le '
-          'rythme\u202F; la matrice de LED est la mémoire du jeu, relue '
-          'avec IN 4.',
+      'Avec interruptions. À 1 kHz. Dirigez avec 2 4 6 8 sur la matrice '
+          '16x16, mangez les points et grandissez jusqu’à 32, sans vous '
+          'mordre. La minuterie donne le rythme\u202F; la matrice est la '
+          'mémoire du jeu, 32 octets relus avec IN 8.',
     BuiltinProgramId.dsky =>
       'Avec interruptions. À 1 kHz. Parlez à l’ordinateur comme les '
-          'équipages d’Apollo\u202F: A = VERB, B = NOUN, deux chiffres '
-          'chacun, # = ENTR, * = RSET. V16 N36 affiche l’horloge de la '
-          'mission, V35 teste les voyants, le reste donne OPR ERR.',
+          'équipages d’Apollo, sur le DSKY\u202F: VERB, deux chiffres, '
+          'NOUN, deux chiffres, ENTR. Cliquez sur le DSKY pour y taper. '
+          'V16 N36 affiche l’horloge de la mission dans R3, V35 teste les '
+          'voyants, le reste allume OPR ERR\u202F; RSET efface.',
     BuiltinProgramId.alarm1202 =>
-      'Avec interruptions. À 1 kHz. Le radar demande des tâches, '
-          'chacune prend un «\u202Fcore set\u202F» (ligne du haut de la '
-          'matrice). La touche 1 le déchaîne, comme sur Apollo 11\u202F: '
-          'alarme 1202, redémarrage, et le guidage pose quand même '
-          'l’Eagle. La touche 0 remet l’interrupteur.',
+      'Avec interruptions. À 1 kHz. P63, la descente\u202F: le radar '
+          'demande des tâches, chacune prend un «\u202Fcore set\u202F» '
+          '(ligne du haut de la matrice) et allume COMP ACTY. La touche 1 '
+          'du DSKY le déchaîne, comme sur Apollo 11\u202F: voyant PROG, '
+          'V05 N09 qui clignote avec 1202, redémarrage, et le guidage pose '
+          'quand même l’Eagle (P68). La touche 0 remet l’interrupteur.',
     BuiltinProgramId.counter => 'Compte de 0 à 255 en boucle',
     BuiltinProgramId.binaryBlinker => 'Alterne entre 0 et 1 en boucle',
     BuiltinProgramId.fibonacci =>
@@ -879,20 +883,23 @@ class _De implements EditorStrings {
           'und A. Die Zahl auf der Anzeige und der Punkt auf der Matrix '
           'laufen gleichzeitig, wie in einem Betriebssystem.',
     BuiltinProgramId.snake =>
-      'Mit Interrupts. Bei 1 kHz. Mit 2 4 6 8 lenken, Punkte fressen '
-          'und wachsen, ohne sich zu beißen. Der Timer gibt den Takt vor; '
-          'die LED-Matrix ist der Speicher des Spiels, gelesen mit IN 4.',
+      'Mit Interrupts. Bei 1 kHz. Mit 2 4 6 8 auf der 16x16-Matrix '
+          'lenken, Punkte fressen und bis 32 wachsen, ohne sich zu beißen. '
+          'Der Timer gibt den Takt vor; die Matrix ist der Speicher des '
+          'Spiels, 32 Bytes, gelesen mit IN 8.',
     BuiltinProgramId.dsky =>
       'Mit Interrupts. Bei 1 kHz. Sprich mit dem Computer wie die '
-          'Apollo-Crews: A = VERB, B = NOUN, je zwei Ziffern, # = ENTR, * '
-          '= RSET. V16 N36 zeigt die Missionsuhr, V35 testet die Lampen, '
-          'alles andere ergibt OPR ERR.',
+          'Apollo-Crews, am DSKY: VERB, zwei Ziffern, NOUN, zwei Ziffern, '
+          'ENTR. Klick den DSKY an, um darauf zu tippen. V16 N36 zeigt die '
+          'Missionsuhr in R3, V35 testet die Lampen, alles andere schaltet '
+          'OPR ERR ein; RSET löscht.',
     BuiltinProgramId.alarm1202 =>
-      'Mit Interrupts. Bei 1 kHz. Das Radar verlangt Jobs, jeder '
-          'belegt ein Core Set (oberste Zeile der Matrix). Taste 1 '
-          'überflutet es wie bei Apollo 11: Alarm 1202, Neustart, und die '
-          'Steuerung landet die Eagle trotzdem. Taste 0 stellt den '
-          'Schalter richtig.',
+      'Mit Interrupts. Bei 1 kHz. P63, der Abstieg: Das Radar verlangt '
+          'Jobs, jeder belegt ein Core Set (oberste Zeile der Matrix) und '
+          'schaltet COMP ACTY ein. DSKY-Taste 1 überflutet es wie bei '
+          'Apollo 11: PROG-Lampe, V05 N09 blinkt mit 1202, Neustart, und '
+          'die Steuerung landet die Eagle trotzdem (P68). Taste 0 stellt '
+          'den Schalter richtig.',
     BuiltinProgramId.counter => 'Zählt fortlaufend von 0 bis 255',
     BuiltinProgramId.binaryBlinker => 'Wechselt fortlaufend zwischen 0 und 1',
     BuiltinProgramId.fibonacci =>

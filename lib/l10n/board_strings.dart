@@ -130,12 +130,29 @@ abstract class BoardStrings {
   String get lcdDataPort; // 'LCD data'
   String get matrixRowPort; // 'matrix row'
   String get matrixDataPort; // 'matrix data'
+  String get matrixAddressPort; // 'matrix address'
+  String get matrixPixelPort; // 'matrix pixels'
+  String get matrixScaled; // '8×8 · a pixel lights 2×2 LEDs'
+  String matrixVideo(String byte); // '16×16 · next byte 0x05'
   String get keypadPort; // 'keypad'
   String get displayPort; // 'display'
   String get nothingConnected; // 'nothing connected'
   String get commandRole; // 'command'
   String get dataRole; // 'data'
   String get rowRole; // 'row'
+  String get addressRole; // 'address'
+  String get dsky; // 'DSKY'
+  String get dskyCellPort; // 'DSKY digit'
+  String get dskyDataPort; // 'DSKY data'
+  String get dskyLampPort; // 'DSKY lamps'
+  String get dskyKeyPort; // 'DSKY keys and mode'
+  String get digitRole; // 'digit'
+  String get lampsRole; // 'lamps'
+  String get keysRole; // 'keys'
+  String dskyNext(int cell); // 'next digit 6'
+  String get dskyTyping; // 'typing goes to the DSKY'
+  String get dskyClickToType; // 'click it to type'
+  String dskySemantics(String text); // 'DSKY display: …'
 
   /// Label of a part a board reports, by its protocol name (`lcd`, …).
   String hardwarePart(String part);
@@ -448,6 +465,14 @@ class _En implements BoardStrings {
   @override
   String get matrixDataPort => 'matrix data';
   @override
+  String get matrixAddressPort => 'matrix address';
+  @override
+  String get matrixPixelPort => 'matrix pixels';
+  @override
+  String get matrixScaled => '8×8 · a pixel lights 2×2 LEDs';
+  @override
+  String matrixVideo(String byte) => '16×16 · next byte $byte';
+  @override
   String get keypadPort => 'keypad';
   @override
   String get displayPort => 'display';
@@ -459,6 +484,32 @@ class _En implements BoardStrings {
   String get dataRole => 'data';
   @override
   String get rowRole => 'row';
+  @override
+  String get addressRole => 'address';
+  @override
+  String get dsky => 'DSKY';
+  @override
+  String get dskyCellPort => 'DSKY digit';
+  @override
+  String get dskyDataPort => 'DSKY data';
+  @override
+  String get dskyLampPort => 'DSKY lamps';
+  @override
+  String get dskyKeyPort => 'DSKY keys and mode';
+  @override
+  String get digitRole => 'digit';
+  @override
+  String get lampsRole => 'lamps';
+  @override
+  String get keysRole => 'keys';
+  @override
+  String dskyNext(int cell) => 'next digit $cell';
+  @override
+  String get dskyTyping => 'typing goes to the DSKY';
+  @override
+  String get dskyClickToType => 'click it to type';
+  @override
+  String dskySemantics(String text) => 'DSKY display: $text';
   @override
   String hardwarePart(String part) => switch (part) {
     'lcd' => 'HD44780 text LCD',
@@ -854,6 +905,14 @@ class _Fr implements BoardStrings {
   @override
   String get matrixDataPort => 'données de la matrice';
   @override
+  String get matrixAddressPort => 'adresse de la matrice';
+  @override
+  String get matrixPixelPort => 'pixels de la matrice';
+  @override
+  String get matrixScaled => '8×8 · un pixel allume 2×2 LED';
+  @override
+  String matrixVideo(String byte) => '16×16 · octet suivant $byte';
+  @override
   String get keypadPort => 'clavier';
   @override
   String get displayPort => 'afficheur';
@@ -865,6 +924,32 @@ class _Fr implements BoardStrings {
   String get dataRole => 'données';
   @override
   String get rowRole => 'ligne';
+  @override
+  String get addressRole => 'adresse';
+  @override
+  String get dsky => 'DSKY';
+  @override
+  String get dskyCellPort => 'chiffre du DSKY';
+  @override
+  String get dskyDataPort => 'données du DSKY';
+  @override
+  String get dskyLampPort => 'voyants du DSKY';
+  @override
+  String get dskyKeyPort => 'touches et mode du DSKY';
+  @override
+  String get digitRole => 'chiffre';
+  @override
+  String get lampsRole => 'voyants';
+  @override
+  String get keysRole => 'touches';
+  @override
+  String dskyNext(int cell) => 'prochain chiffre : $cell';
+  @override
+  String get dskyTyping => 'la frappe va au DSKY';
+  @override
+  String get dskyClickToType => 'cliquer pour taper';
+  @override
+  String dskySemantics(String text) => 'Affichage du DSKY : $text';
   @override
   String hardwarePart(String part) => switch (part) {
     'lcd' => 'LCD texte HD44780',
@@ -1262,6 +1347,14 @@ class _De implements BoardStrings {
   @override
   String get matrixDataPort => 'Matrixdaten';
   @override
+  String get matrixAddressPort => 'Matrixadresse';
+  @override
+  String get matrixPixelPort => 'Matrixpixel';
+  @override
+  String get matrixScaled => '8×8 · ein Pixel = 2×2 LEDs';
+  @override
+  String matrixVideo(String byte) => '16×16 · nächstes Byte $byte';
+  @override
   String get keypadPort => 'Tastenfeld';
   @override
   String get displayPort => 'Anzeige';
@@ -1273,6 +1366,32 @@ class _De implements BoardStrings {
   String get dataRole => 'Daten';
   @override
   String get rowRole => 'Zeile';
+  @override
+  String get addressRole => 'Adresse';
+  @override
+  String get dsky => 'DSKY';
+  @override
+  String get dskyCellPort => 'DSKY-Ziffer';
+  @override
+  String get dskyDataPort => 'DSKY-Daten';
+  @override
+  String get dskyLampPort => 'DSKY-Lampen';
+  @override
+  String get dskyKeyPort => 'DSKY-Tasten und -Modus';
+  @override
+  String get digitRole => 'Ziffer';
+  @override
+  String get lampsRole => 'Lampen';
+  @override
+  String get keysRole => 'Tasten';
+  @override
+  String dskyNext(int cell) => 'nächste Ziffer $cell';
+  @override
+  String get dskyTyping => 'Tastatur schreibt in den DSKY';
+  @override
+  String get dskyClickToType => 'zum Tippen anklicken';
+  @override
+  String dskySemantics(String text) => 'DSKY-Anzeige: $text';
   @override
   String hardwarePart(String part) => switch (part) {
     'lcd' => 'HD44780-Text-LCD',

@@ -3,6 +3,7 @@ import 'package:flutter_8_bit_cpu_simulator/core/builtin_program_list.dart';
 import 'package:flutter_8_bit_cpu_simulator/core/cpu.dart';
 import 'package:flutter_8_bit_cpu_simulator/core/cpu_mode.dart';
 import 'package:flutter_8_bit_cpu_simulator/core/disassembler.dart';
+import 'package:flutter_8_bit_cpu_simulator/core/io/dsky.dart';
 import 'package:flutter_8_bit_cpu_simulator/core/io/io_ports.dart';
 import 'package:flutter_8_bit_cpu_simulator/core/io/keypad.dart';
 import 'package:flutter_8_bit_cpu_simulator/core/io/led_matrix.dart';
@@ -261,6 +262,81 @@ void main() {
       expect(m.isLit(6, 1), isFalse);
     });
 
+    test('the 16x16 interface is 32 bytes of video memory', () {
+      final m = LedMatrix(
+        rowPort: 3,
+        dataPort: 4,
+        addressPort: 7,
+        pixelPort: 8,
+      );
+      expect(m.usedVideo, isFalse);
+      // Cell row*16+col is in byte cell/8: row 5, column 9 -> byte 11.
+      m.write(7, (5 * 16 + 9) >> 3);
+      m.write(8, 0x40); // bit 6: column 8 + 1
+      expect(m.usedVideo, isTrue);
+      expect(m.isLedLit(5, 9), isTrue);
+      expect(m.isLedLit(5, 8), isFalse);
+      expect(m.selectedByte, 12, reason: 'moves to the next byte');
+      expect(m.read(7), 12);
+      m.write(7, 11);
+      expect(m.read(8), 0x40, reason: 'read back, without moving on');
+      expect(m.selectedByte, 11);
+      // The last byte wraps to the first.
+      m.write(7, 31);
+      m.write(8, 1);
+      expect(m.isLedLit(15, 15), isTrue);
+      expect(m.selectedByte, 0);
+    });
+
+    test('an 8x8 pixel lights 2x2 LEDs', () {
+      final m = LedMatrix(
+        rowPort: 3,
+        dataPort: 4,
+        addressPort: 7,
+        pixelPort: 8,
+      );
+      m.write(3, 2);
+      m.write(4, 0x10); // row 2, column 3
+      for (final (r, c) in [(4, 6), (4, 7), (5, 6), (5, 7)]) {
+        expect(m.isLedLit(r, c), isTrue, reason: '($r, $c)');
+      }
+      expect(m.isLedLit(4, 8), isFalse);
+      expect(m.isLedLit(6, 6), isFalse);
+      expect(m.usedVideo, isFalse);
+    });
+
+    test('step-back, reset and replay cover the 16x16 interface', () {
+      LedMatrix fresh() => LedMatrix(
+        rowPort: 3,
+        dataPort: 4,
+        addressPort: 7,
+        pixelPort: 8,
+      );
+      final m = fresh();
+      // Nothing of it to replay until the program uses it.
+      expect(m.replay().any((w) => w.$1 == 7 || w.$1 == 8), isFalse);
+      m.write(7, 30);
+      m.write(8, 0xA5);
+      final saved = m.save();
+      m.write(7, 30);
+      m.write(8, 0);
+      m.restore(saved);
+      expect(m.video[30], 0xA5);
+      expect(m.selectedByte, 31);
+      expect(m.usedVideo, isTrue);
+
+      final copy = fresh();
+      for (final (port, value) in m.replay()) {
+        copy.write(port, value);
+      }
+      expect(copy.video, m.video);
+      expect(copy.selectedByte, m.selectedByte);
+
+      m.reset();
+      expect(m.video, everyElement(0));
+      expect(m.usedVideo, isFalse);
+    });
+
     test('keypad gives each press once, as ASCII', () {
       final k = Keypad(port: 5);
       expect(k.read(5), 0);
@@ -275,6 +351,102 @@ void main() {
         () => IoPorts([Keypad(port: 1), LedMatrix(rowPort: 1, dataPort: 2)]),
         throwsArgumentError,
       );
+    });
+  });
+
+  group('DSKY', () {
+    Dsky fresh() =>
+        Dsky(cellPort: 9, dataPort: 10, lampPort: 11, keyPort: 12);
+
+    test('digits from the one selected, wrapping after 23', () {
+      final d = fresh();
+      expect(d.text(0, Dsky.cells), ' ' * Dsky.cells);
+      d.write(9, Dsky.r1);
+      for (final c in '+00102'.codeUnits) {
+        d.write(10, c);
+      }
+      expect(d.text(Dsky.r1, 6), '+00102');
+      expect(d.read(9), Dsky.r2);
+      d.write(9, 23);
+      d.write(10, 0x37);
+      d.write(10, 0x36);
+      expect(d.text(23, 1), '7');
+      expect(d.text(0, 1), '6', reason: 'wraps to digit 0');
+      expect(d.read(10), 0x20, reason: 'IN reads the digit selected');
+      d.write(10, 0x41); // not a DSKY character: shown blank
+      expect(d.text(1, 1), ' ');
+    });
+
+    test('lamps, mode, and blanking', () {
+      final d = fresh();
+      d.write(11, 0xC0);
+      expect(d.lampOn(Dsky.lamps.indexOf('PROG')), isTrue);
+      expect(d.lampOn(Dsky.lamps.indexOf('RESTART')), isTrue);
+      expect(d.lampOn(Dsky.lamps.indexOf('OPR ERR')), isFalse);
+      d.write(9, 5);
+      d.write(10, 0x38);
+      d.write(12, 0x83);
+      expect(d.compActy && d.flashing, isTrue);
+      expect(d.interruptEnabled, isFalse);
+      expect(d.text(0, Dsky.cells).trim(), isEmpty, reason: 'bit 7 blanks');
+      expect(d.cell, 0);
+      expect(d.lampBits, 0xC0, reason: 'blanking keeps the lamps');
+    });
+
+    test('keys are read once, and interrupt only when asked', () {
+      final d = fresh();
+      expect(d.read(12), 0);
+      d.press('VERB');
+      expect(d.interruptRequest, isFalse);
+      d.write(12, 4);
+      expect(d.interruptRequest, isTrue);
+      expect(d.peek(12), 0x56);
+      expect(d.read(12), 0x56);
+      expect(d.read(12), 0);
+      expect(d.interruptRequest, isFalse);
+      for (final (key, code) in [('ENTR', 'E'), ('KEY REL', 'K'), ('−', '-')]) {
+        d.press(key);
+        expect(d.read(12), code.codeUnitAt(0));
+      }
+    });
+
+    test('step-back, reset and replay', () {
+      final d = fresh();
+      d.write(9, 2);
+      for (final c in '1636'.codeUnits) {
+        d.write(10, c);
+      }
+      d.write(11, 0x08);
+      d.write(12, 2);
+      final saved = d.save();
+      d.write(12, 0x80);
+      d.write(11, 0);
+      d.restore(saved);
+      expect(d.text(2, 4), '1636');
+      expect(d.lampBits, 0x08);
+      expect(d.flashing, isTrue);
+
+      final copy = fresh();
+      for (final (port, value) in d.replay()) {
+        copy.write(port, value);
+      }
+      expect(copy.text(0, Dsky.cells), d.text(0, Dsky.cells));
+      expect(copy.cell, d.cell);
+      expect(copy.lampBits, d.lampBits);
+      expect(copy.flashing, d.flashing);
+
+      d.reset();
+      expect(d.replay(), isEmpty);
+      expect(d.lampBits, 0);
+    });
+
+    test('on ports 9-12 of the Extended CPU; a key reaches vector 0x14', () {
+      final cpu = cpuWith('LDI 0x80\nOUT 12\nIN 12\nHLT');
+      expect(cpu.io.deviceAt(9), isA<Dsky>());
+      expect(cpu.io.deviceAt(12), isA<Dsky>());
+      cpu.io.device<Dsky>()!.write(12, 4);
+      cpu.io.device<Dsky>()!.press('RSET');
+      expect(cpu.io.interruptRequest, isTrue);
     });
   });
 

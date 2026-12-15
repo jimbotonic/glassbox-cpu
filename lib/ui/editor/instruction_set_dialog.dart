@@ -591,6 +591,12 @@ class _PortMap extends StatelessWidget {
     (4, false),
     (5, true),
     (6, false),
+    (7, false),
+    (8, false),
+    (9, false),
+    (10, false),
+    (11, false),
+    (12, true),
   ];
 
   @override

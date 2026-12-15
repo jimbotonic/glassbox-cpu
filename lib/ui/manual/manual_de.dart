@@ -52,6 +52,10 @@ const List<ManualChapter> manualDe = [
   ]),
 
   ManualChapter('Die Platine', [
+    ManualImage(
+      'assets/manual/de/board.png',
+      'Die erweiterte CPU spielt Snake in der Detailansicht: RAM, Datenpfad mit Mikrocode, Anzeige und E/A-Geräte, und das Programm.',
+    ),
     ManualText('Von oben nach unten und von links nach rechts:'),
     ManualTable(
       ['Teil', 'Was es zeigt'],
@@ -367,13 +371,13 @@ const List<ManualChapter> manualDe = [
         [
           '3',
           'LED-Matrix, Zeile',
-          'Wählt die Zeile (0-7) für das nächste Byte.',
+          'Wählt die 8 × 8-Zeile (0-7) für das nächste Byte.',
         ],
         [
           '4',
           'LED-Matrix, Pixel',
-          'Die 8 LEDs der Zeile, Bit 7 links. Danach ist die nächste Zeile '
-              'gewählt.',
+          'Die 8 Pixel der Zeile, Bit 7 links; jedes Pixel lässt 2 × 2 LEDs '
+              'leuchten. Danach ist die nächste Zeile gewählt.',
         ],
         [
           '5',
@@ -387,6 +391,43 @@ const List<ManualChapter> manualDe = [
           'Ein Ton bis zum nächsten: 0 ist still, 60 das mittlere C (C4), 69 '
               'das A mit 440 Hz; ein Schritt ist ein Halbton. Hörbar in der '
               'Web-Version.',
+        ],
+        [
+          '7',
+          'LED-Matrix, Adresse',
+          'Wählt das Byte (0-31) für das nächste Pixelbyte.',
+        ],
+        [
+          '8',
+          'LED-Matrix, 16 × 16',
+          '8 LEDs, Bit 7 links. Danach ist das nächste Byte gewählt.',
+        ],
+        [
+          '9',
+          'DSKY, Ziffer',
+          'Wählt eine der 24 Ziffern: PROG 0-1, VERB 2-3, NOUN 4-5, dann R1 '
+              '6-11, R2 12-17 und R3 18-23. `IN 9` liest sie zurück.',
+        ],
+        [
+          '10',
+          'DSKY, Daten',
+          "`'0'`-`'9'`, `'+'`, `'-'` oder ein Leerzeichen für diese Ziffer. "
+              'Danach ist die nächste Ziffer gewählt.',
+        ],
+        [
+          '11',
+          'DSKY, Lampen',
+          'Ein Bit pro Lampe: 7 RESTART, 6 PROG, 5 GIMBAL LOCK, 4 TEMP, 3 OPR '
+              'ERR, 2 KEY REL, 1 NO ATT, 0 UPLINK ACTY.',
+        ],
+        [
+          '12',
+          'DSKY, Tasten',
+          "`IN`: die letzte Taste, einmal gelesen: `'0'`-`'9'`, `'V'` VERB, "
+              "`'N'` NOUN, `'E'` ENTR, `'R'` RSET, `'C'`, `'P'`, `'K'`, "
+              "`'+'`, `'-'`; 0 wenn keine. `OUT`: 1 schaltet COMP ACTY ein, 2 "
+              'lässt VERB und NOUN blinken, 4 erlaubt den Tasten-Interrupt, '
+              '0x80 löscht alle Ziffern.',
         ],
       ],
     ),
@@ -407,6 +448,57 @@ const List<ManualChapter> manualDe = [
       '        OUT 2         ; show it\n'
       '        JMP wait\n'
       'zero:   .db 0',
+    ),
+    ManualText(
+      'Die Matrix hat 16 × 16 LEDs und zwei Zugänge. Die Ports 3 und 4 '
+      'zeichnen 8 × 8 Pixel, Zeile für Zeile; jedes Pixel lässt ein Quadrat '
+      'aus 2 × 2 LEDs leuchten. Die Ports 7 und 8 erreichen jede LED: Die '
+      'Matrix ist dann ein Videospeicher aus 32 Bytes, zwei pro Zeile, die '
+      'linke Hälfte zuerst. Die LED in Zeile z, Spalte s liegt in Byte '
+      '(16z + s) / 8, bei Bit 7 − s % 8: Drei `SHR` ergeben das Byte. '
+      '`IN 8` liest das gewählte Byte zurück.',
+    ),
+    ManualCode(
+      '; Light the LED at row 5, column 9\n'
+      '        LDI 11        ; (5*16+9)/8\n'
+      '        OUT 7         ; select byte 11\n'
+      '        LDI 0x40      ; bit 7-9%8 = 6\n'
+      '        OUT 8\n'
+      '        HLT',
+    ),
+    ManualImage(
+      'assets/manual/de/snake.png',
+      'Die Geräte von Snake: Nur die, die das Programm nutzt, werden gezeigt, und die LED-Matrix nimmt die Höhe, die die anderen lassen.',
+    ),
+    ManualText(
+      'Der **DSKY** ist der Anzeige und Tastatur des Apollo Guidance '
+      'Computer nachempfunden: PROG, VERB und NOUN, drei Register aus '
+      'Vorzeichen und fünf Ziffern, acht Lampen und 19 Tasten. Wähle eine '
+      'Ziffer an Port 9 und schreibe dann Zeichen an Port 10: Jedes rückt '
+      'zur nächsten Ziffer, ein Register braucht also sechs Schreibvorgänge. '
+      'Klick den DSKY an, um darauf zu tippen: V, N, Ziffern, + und −, C, P, '
+      'K, Eingabe und R. Mit Bit 2 von Port 12 und dem Schalter Interrupts '
+      'ruft eine Taste die Routine bei 0x14 auf, wie das Tastenfeld.',
+    ),
+    ManualCode(
+      '; VERB 16 on the DSKY\n'
+      '        LDI 2         ; VERB: digits 2-3\n'
+      '        OUT 9\n'
+      "        LDI '1'\n"
+      '        OUT 10        ; then digit 3\n'
+      "        LDI '6'\n"
+      '        OUT 10\n'
+      '        LDI 0x40      ; the PROG lamp\n'
+      '        OUT 11\n'
+      '        HLT',
+    ),
+    ManualImage(
+      'assets/manual/de/dsky.png',
+      'Das DSKY-Programm nach VERB 16 NOUN 36 ENTR: Die Missionsuhr zählt in R3, in Hundertstelsekunden.',
+    ),
+    ManualImage(
+      'assets/manual/de/alarm1202.png',
+      'Der Alarm 1202: der kompakte DSKY neben Matrix und Summer. PROG und RESTART leuchten, und V05 N09 blinkt mit 01202 in R1.',
     ),
     ManualHeading('Echte Hardware'),
     ManualText(

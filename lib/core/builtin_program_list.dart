@@ -1888,14 +1888,19 @@ zero:   .db 0''',
 ; up, left, right, down. Eat the
 ; dots, don't bite yourself!
 ; Score on the display.
-.equ ROW 3
-.equ DATA 4
+;
+; The 16x16 matrix is 32 bytes of
+; video memory: cell row*16+col is
+; in byte cell/8 (port ADDR), at
+; bit 7-col%8 (port PIXELS).
+.equ ADDR 7
+.equ PIXELS 8
 .equ KEYPAD 5
 .equ BUZZER 6
         JMP start     ; over the vector
 beat:   .db 0         ; 1: time to move
-pos:    .db 27        ; head: row*8+col
-d:      .db 1         ; step: +-1, +-8
+pos:    .db 119       ; head: row*16+col
+d:      .db 1         ; step: +-1, +-16
 food:   .db 0
 rnd:    .db 0
 qh:     .db 0         ; queue: head in
@@ -1903,10 +1908,8 @@ qt:     .db 0         ; tail out
 tp:     .db 0
 m:      .db 0         ; column's bit
 score:  .db 0
-zero:   .db 0
 seven:  .db 7
-m15:    .db 15
-m63:    .db 63
+mq:     .db 31        ; queue size - 1
         .org 0x10     ; timer handler
 tick:   PUSH          ; just note it:
         LDI 1         ; the main loop
@@ -1918,31 +1921,30 @@ tick:   PUSH          ; just note it:
 
 start:  CALL grow     ; draw the head
         CALL place    ; and a dot
-        EI
+        EI            ; (again after a
+                      ; dot: no harm)
 rest:   LDI 100       ; pause, then
         STT           ; the next beat
 wait:   LDA rnd       ; stir the dice
         ADI 1
         STA rnd
-        IN  KEYPAD    ; '2'-'8' ->
-        SBI '2'       ; 0-6 in the
-        CMP seven     ; table dirs
+        IN  KEYPAD    ; '2'-'8' -> 0-6
+        SBI '2'
+        CMP seven
         JNC nokey
+        SHR           ; 0-3 in dirs;
+        JC  nokey     ; odd: no key
         ADI dirs
         CALL at
-        CMP zero      ; odd key?
-        JZ  nokey
         STA d
-nokey:  LDA beat
-        CMP zero
-        JZ  wait
-        LDI 0
-        STA beat
+nokey:  LDA beat      ; 0: borrow,
+        SBI 1         ; keep waiting
+        JC  wait
+        STA beat      ; 1 -> 0
         OUT BUZZER    ; beep over
-        LDA pos       ; one step
-        ADD d
-        AND m63
-        STA pos
+        LDA pos       ; one step: the
+        ADD d         ; 8-bit sum wraps
+        STA pos       ; round the board
         CMP food
         JZ  eat
         ; not eating: tail out
@@ -1951,10 +1953,10 @@ nokey:  LDA beat
         CALL at       ; tail's cell
         CALL pix
         XOR m         ; light off
-        OUT DATA
+        OUT PIXELS
         LDA qt
         ADI 1
-        AND m15
+        AND mq
         STA qt
         LDA pos       ; head on me?
         CALL pix
@@ -1968,9 +1970,7 @@ eat:    LDA score
         OUT           ; on the display
         LDI 84        ; beep (C6)
         OUT BUZZER
-        CALL grow
-        CALL place
-        JMP rest
+        JMP start     ; grow, a new dot
 crash:  LDI 36        ; low C: lost
         JMP end
 won:    LDI 96        ; high C: won
@@ -1980,8 +1980,7 @@ end:    OUT BUZZER
 ; Lights the head and queues it.
 grow:   LDA pos
         CALL pix
-        OR  m
-        OUT DATA
+        CALL lit
         LDA qh
         ADI q
         CALL at       ; B: its slot
@@ -1989,41 +1988,42 @@ grow:   LDA pos
         STA [B]
         LDA qh
         ADI 1
-        AND m15
+        AND mq
         STA qh
-        CMP qt        ; 16 long: won
+        CMP qt        ; 32 long: won
         JZ  won
         RET
 
 ; A new dot on a dark cell.
 place:  LDA rnd
-again:  AND m63
-        STA food
+again:  STA food
         CALL pix
         AND m
         JZ  pfree
         LDA food      ; lit: next try
         ADI 5
         JMP again
-pfree:  IN  DATA
-        OR  m
-        OUT DATA
+pfree:  IN  PIXELS
+; Lights bit m in byte A, written
+; back to the byte pix selected.
+lit:    OR  m
+        OUT PIXELS
         RET
 
-; Cell A (row*8+col): selects its
-; row, m = its column's bit, A =
-; the row's bits now.
+; Cell A (row*16+col): selects its
+; byte, m = its column's bit, A =
+; the byte's bits now.
 pix:    PUSH
         SHR
         SHR
         SHR
-        OUT ROW
+        OUT ADDR
         POP
         AND seven
         ADI bits
         CALL at
         STA m
-        IN  DATA
+        IN  PIXELS
         RET
 
 ; A = the byte at address A; B
@@ -2034,8 +2034,10 @@ at:     STA tp
         RET
 
 bits:   .db 128, 64, 32, 16, 8, 4, 2, 1
-dirs:   .db 248, 0, 255, 0, 1, 0, 8
+dirs:   .db 240, 255, 1, 16 ; 2 4 6 8
 q:      .db 0, 0, 0, 0, 0, 0, 0, 0
+        .db 0, 0, 0, 0, 0, 0, 0, 0
+        .db 0, 0, 0, 0, 0, 0, 0, 0
         .db 0, 0, 0, 0, 0, 0, 0, 0''',
     ),
     BuiltinProgram(
@@ -2045,162 +2047,159 @@ q:      .db 0, 0, 0, 0, 0, 0, 0, 0
       interrupts: true,
       code: '''; CONCEPTS: Apollo's DSKY: VERB
 ;   (what to do) + NOUN (on what)
-; SKILLS: decode keys, compare
-;   digits, DI/EI critical section
+; SKILLS: decode keys, a pointer,
+;   carry digit by digit, DI/EI
 ; TRY: add V37: the noun becomes
 ;   the program (P63, P64 ...)
 ;
-; Run at 1 kHz. A=VERB, B=NOUN,
-; then two digits each;
-; #=ENTR, *=RSET (clear).
-; V16 N36 ENTR: mission clock,
-;   in seconds, on the display
+; Run at 1 kHz. Press the DSKY's
+; keys, or click it and type.
+; VERB 16 NOUN 36 ENTR: mission
+;   clock in R3, in seconds
 ; V35 ENTR: lamp test
 ; Anything else: OPR ERR
-.equ LCD_CMD 1
-.equ LCD_DATA 2
-.equ KEYPAD 5
-.equ BUZZER 6
+; RSET: lamps off, clear
+.equ CELL 9
+.equ DATA 10
+.equ LAMPS 11
+.equ KEYS 12
+.equ MODE 12
         JMP start     ; over the vector
-mode:   .db 0         ; 1: to the noun
+next:   .db cmd+2     ; where digits go
 mon:    .db 0         ; 1: show clock
-frac:   .db 0         ; tenths
-sec:    .db 0         ; mission time
 ptr:    .db 0
 key:    .db 0
-zero:   .db 0
+p:      .db 0
 ten:    .db 10
-eights: .db "88888", 0
+colon:  .db ':'       ; '9' + 1
+cmd:    .db "00    ", 0  ; PROG VERB NOUN
         .org 0x10     ; timer handler
-tick:   PUSH          ; the clock: a
+tick:   PUSH          ; the clock, a
         LDI 82        ; tick each 0.1 s
         STT
-        LDA frac
-        ADI 1
-        STA frac
-        CMP ten       ; 10 ticks?
+        LDI clock+4   ; tenths
+up:     STA p         ; this digit + 1
+        LDB p
+        LDA [B]
+        ADI 1         ; ADI and CMP
+        CMP colon     ; load B: past 9?
+        JNZ store
+        LDI '0'       ; 0, and carry
+store:  LDB p         ; B again
+        STA [B]
         JNZ done
-        LDI 0
-        STA frac
-        LDA sec       ; one more second
-        ADI 1
-        STA sec
+        LDA p         ; carry to the
+        SBI 1         ; left
+        JMP up
 done:   POP
         RTI
 
-start:  LDI 0x38      ; 2 lines
-        OUT LCD_CMD
-        LDI 0x0C      ; display on
-        OUT LCD_CMD
-        LDI 82
+start:  LDI 82
         STT
-        EI
-show:   LDI 0x80      ; line 1: the
-        OUT LCD_CMD   ; command so far
+show:   LDI 0         ; PROG, VERB and
+        OUT CELL     ; NOUN: digits 0-5
         LDI cmd
         CALL print
-loop:   LDA mon       ; monitoring?
-        CMP zero
-        JZ  keys
-        LDA sec
-        OUT
-keys:   IN  KEYPAD    ; no key (0)
+loop:   EI
+        LDA mon       ; monitoring?
+        ADI 0
+        JZ  poll
+        LDI 18        ; R3: digits 18-23
+        OUT CELL
+        LDI clock
+        CALL print
+poll:   IN  KEYS      ; no key (0)
         STA key       ; matches none
         SBI '0'       ; a digit?
         CMP ten
         JC  digit
-        SBI 0x11      ; 'A' - '0'
-        JZ  verb
-        SBI 1         ; 'B'
-        JZ  noun
-        SBI 0xE1      ; '#' - 'B'
+        SBI 0x15      ; 'E' - '0'
         JZ  enter
-        SBI 7         ; '*' - '#'
+        SBI 9         ; 'N' - 'E'
+        JZ  noun
+        SBI 4         ; 'R' - 'N'
+        JZ  rset
+        SBI 4         ; 'V' - 'R'
         JNZ loop
-        ; RSET: all off
-        LDI 0
-        STA mon
-        OUT BUZZER
-        OUT
-        LDI 0x01      ; clear the LCD
-        OUT LCD_CMD
-        JMP show
-verb:   LDI 0
-        JMP setm
-noun:   LDI 1
-setm:   STA mode
+        LDI cmd+2     ; VERB: digits to
+        JMP setn      ; the verb
+noun:   LDI cmd+4
+setn:   STA next
         JMP loop
-        ; digits come in from the
-        ; right, like a calculator
-digit:  LDA mode
-        CMP zero
-        JNZ dn
-        LDA cmd+2
-        STA cmd+1
+        ; digits fill from the left,
+        ; as on the real DSKY
+digit:  DI            ; the handler
+        LDB next      ; changes B
+        LDA [B]
+        ADI 0         ; cmd's 0: full
+        JZ  loop
+        LDB next      ; ADI changed B
         LDA key
-        STA cmd+2
+        STA [B]
+        LDA next
+        ADI 1
+        STA next
         JMP show
-dn:     LDA cmd+6
-        STA cmd+5
-        LDA key
-        STA cmd+6
+rset:   LDI 0         ; lamps and clock
+        STA mon       ; off
+        OUT LAMPS
+        LDI 0x80      ; blank all digits
+        OUT MODE
         JMP show
 
-enter:  LDA cmd+1
+enter:  LDA cmd+2
         SBI '3'       ; V3_?
         JNZ v1
-        LDA cmd+2
+        LDA cmd+3
         SBI '5'       ; V35
         JNZ err
-        LDI 81        ; lamp test
-        OUT BUZZER
-        LDI eights
-        JMP say
-v1:     LDA cmd+1
+        LDI 0xFF      ; lamp test:
+        OUT LAMPS     ; every lamp on
+        LDI 0x83      ; blank, digit 0,
+        OUT MODE      ; COMP ACTY, flash
+eight:  LDI '8'       ; 24 eights, until
+        OUT DATA      ; the digit
+        IN  CELL      ; pointer wraps
+        ADI 0         ; back to 0
+        JNZ eight
+        JMP loop
+v1:     LDA cmd+2
         SBI '1'       ; V1_?
         JNZ err
-        LDA cmd+2
+        LDA cmd+3
         SBI '6'       ; V16?
         JNZ err
-        LDA cmd+5
+        LDA cmd+4
         SBI '3'       ; N3_?
         JNZ err
-        LDA cmd+6
+        LDA cmd+5
         SBI '6'       ; N36?
         JNZ err
         LDI 1         ; monitor the
         STA mon       ; clock
         JMP loop
-err:    LDI 40        ; low tone
-        OUT BUZZER
-        LDI opr
-say:    PUSH          ; the string
-        LDI 0xC0      ; on line 2
-        OUT LCD_CMD
-        POP
-        CALL print
+err:    LDI 8         ; OPR ERR
+        OUT LAMPS
         JMP loop
 
 ; Writes the string at the
-; address in A, up to its 0.
-; The clock's handler changes B:
-; no tick between LDB and LDA [B].
+; address in A, up to its 0, to
+; the digits from the one chosen.
 print:  STA ptr
-ploop:  DI
-        LDB ptr
+ploop:  DI            ; no tick between
+        LDB ptr       ; LDB and LDA [B]
         LDA [B]
         EI
-        CMP zero      ; end?
+        ADI 0         ; end?
         JZ  pend
-        OUT LCD_DATA
+        OUT DATA
         LDA ptr
         ADI 1
         STA ptr
         JMP ploop
 pend:   RET
 
-cmd:    .db "V-- N--", 0
-opr:    .db "OPR ERR", 0''',
+clock:  .db "+00000", 0  ; R3''',
     ),
     BuiltinProgram(
       id: BuiltinProgramId.alarm1202,
@@ -2218,19 +2217,23 @@ opr:    .db "OPR ERR", 0''',
 ; Run at 1 kHz. The timer is the
 ; radar asking for work; each job
 ; takes a core set (top row of the
-; matrix, 7 at most). Key 1 sets
-; the radar switch wrong, as on
-; Apollo 11: work comes faster
-; than it can be done. No core set
-; left: alarm 1202, restart, drop
-; the jobs, and the landing goes
-; on. Key 0: switch right.
-.equ LCD_CMD 1
-.equ LCD_DATA 2
+; matrix, 7 at most) and lights
+; COMP ACTY while it runs. DSKY key
+; 1 sets the radar switch wrong,
+; as on Apollo 11: work comes
+; faster than it can be done. No
+; core set left: alarm 1202 (PROG
+; lamp, V05 N09 flashing), restart,
+; drop the jobs, and the landing
+; goes on. Key 0: switch right.
 .equ ROW 3
 .equ DATA 4
-.equ KEYPAD 5
 .equ BUZZER 6
+.equ CELL 9
+.equ DIGITS 10
+.equ LAMPS 11
+.equ KEYS 12
+.equ MODE 12
         JMP start     ; over the vector
 per:    .db 230       ; radar: cycles
 bar:    .db 0         ; core sets used
@@ -2238,10 +2241,10 @@ alarm:  .db 0         ; 1: none left
 count:  .db '0'       ; alarms so far
 alt:    .db 100       ; altitude
 ptr:    .db 0
-zero:   .db 0
+flash:  .db 0         ; 2: VERB NOUN
 full:   .db 0b11111110
 top:    .db 0b10000000
-six:    .db 6
+len:    .db 3         ; a job: 3 loops
         .org 0x10     ; timer handler
 tick:   PUSH          ; the radar wants
         LDA per       ; a job done
@@ -2259,11 +2262,9 @@ over:   LDI 1         ; 1202: no core
         POP
         RTI
 
-start:  LDI 0x38      ; 2 lines
-        OUT LCD_CMD
-        LDI 0x0C      ; display on
-        OUT LCD_CMD
-        LDI title
+start:  LDI 0         ; P63, V06 N63
+        OUT CELL
+        LDI p63
         CALL print
         LDA per
         STT
@@ -2273,8 +2274,8 @@ exec:   LDI 0         ; core sets on
         LDA bar
         OUT DATA
         LDA alarm
-        CMP zero
-        JZ  keys
+        ADI 0
+        JZ  poll
         DI            ; 1202: restart!
         LDI 0         ; drop every
         STA bar       ; queued job
@@ -2285,69 +2286,91 @@ exec:   LDI 0         ; core sets on
         STA count
         LDI 88        ; master alarm
         OUT BUZZER
-        LDI 0xC0      ; line 2
-        OUT LCD_CMD
+        LDI 0xC0      ; PROG, RESTART
+        OUT LAMPS
+        LDI 2         ; VERB and NOUN
+        STA flash     ; flash
+        OUT MODE
+        LDI 2         ; V05 N09: alarm
+        OUT CELL      ; code 1202 in R1
         LDI a1202
         CALL print
+        LDI 17        ; R2: how many
+        OUT CELL
         LDA count
-        OUT LCD_DATA
-keys:   IN  KEYPAD
+        OUT DIGITS
+poll:   IN  KEYS
         SBI '0'
         JZ  off
         SBI 1         ; '1'
         JNZ work
         LDI 50        ; switch wrong:
         JMP setp      ; radar floods
-off:    LDI 0         ; switch right
-        OUT BUZZER
+off:    LDI 0         ; switch right:
+        OUT BUZZER    ; alarm, lamps,
+        OUT LAMPS     ; flashing off,
+        STA flash     ; the flood's jobs
+        OUT MODE      ; dropped, then a
+        STA bar       ; late alarm: in
+        STA alarm     ; this order, no
+                      ; tick can bring
+                      ; it back
         LDI 230
 setp:   STA per
 work:   LDA bar       ; a job waiting?
-        CMP zero
+        ADI 0
         JZ  guide
+        LDA flash     ; COMP ACTY on
+        ADI 1
+        OUT MODE
         LDI 0         ; do it: work
 busy:   ADI 1         ; for a while
-        CMP six
+        CMP len
         JNZ busy
         DI            ; free its core
         LDA bar       ; set: no tick
         SHL           ; may come in
         STA bar       ; between!
         EI
+        LDA flash     ; COMP ACTY off
+        OUT MODE
 guide:  LDA alt       ; guidance runs
         SBI 1         ; whatever: it
         STA alt       ; flies the LM
         OUT
         JNZ exec
         STT           ; touchdown: A=0,
-        OUT BUZZER    ; radar and alarm off
-        LDI 0x80
-        OUT LCD_CMD
-        LDI landed
-        CALL print
+        OUT BUZZER    ; radar, alarm,
+        OUT LAMPS     ; lamps off
+        OUT MODE
+        OUT CELL      ; P68: landing
+        LDI '6'       ; confirmed
+        OUT DIGITS
+        LDI '8'
+        OUT DIGITS
         HLT
 
 ; Writes the string at the
-; address in A, up to its 0.
-; The handler changes B: no tick
-; between LDB and LDA [B].
+; address in A, up to its 0, to
+; the digits from the one chosen.
+; The handler's CMP and OR load B:
+; no tick between LDB and LDA [B].
 print:  STA ptr
 ploop:  DI
         LDB ptr
         LDA [B]
         EI
-        CMP zero      ; end?
+        ADI 0         ; end?
         JZ  pend
-        OUT LCD_DATA
+        OUT DIGITS
         LDA ptr
         ADI 1
         STA ptr
         JMP ploop
 pend:   RET
 
-title:  .db "P63 DESCENT", 0
-a1202:  .db "1202 ALARM ", 0
-landed: .db "EAGLE HAS LANDED", 0''',
+p63:    .db "630663", 0
+a1202:  .db "0509 01202", 0''',
     ),
   ];
 

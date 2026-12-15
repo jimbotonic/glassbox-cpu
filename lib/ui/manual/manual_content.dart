@@ -40,6 +40,15 @@ class ManualTable extends ManualBlock {
   const ManualTable(this.header, this.rows);
 }
 
+/// A screenshot from `assets/manual/<language>/`, with its caption. It
+/// shows at the size the app draws it, smaller if the page is narrower.
+/// Regenerate them with tool/manual_screenshots_test.dart.
+class ManualImage extends ManualBlock {
+  final String asset;
+  final String caption;
+  const ManualImage(this.asset, this.caption);
+}
+
 class ManualChapter {
   final String title;
   final List<ManualBlock> blocks;

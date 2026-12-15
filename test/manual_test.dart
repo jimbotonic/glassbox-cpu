@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_8_bit_cpu_simulator/l10n/app_strings.dart';
 import 'package:flutter_8_bit_cpu_simulator/l10n/board_strings.dart';
@@ -42,6 +44,24 @@ void main() {
     }
   });
 
+  test('every screenshot is in its language folder and in the app', () {
+    final declared = File('pubspec.yaml').readAsStringSync();
+    for (final (code, chapters) in [
+      ('en', manualEn),
+      ('fr', manualFr),
+      ('de', manualDe),
+    ]) {
+      for (final chapter in chapters) {
+        for (final image in chapter.blocks.whereType<ManualImage>()) {
+          expect(image.asset, startsWith('assets/manual/$code/'));
+          expect(File(image.asset).existsSync(), isTrue, reason: image.asset);
+          expect(image.caption, isNotEmpty);
+        }
+      }
+      expect(declared, contains('- assets/manual/$code/'));
+    }
+  });
+
   test('every language has the same chapters and blocks as English', () {
     for (final (other, frame) in [
       (manualFr, manualFrameFr),
@@ -59,6 +79,11 @@ void main() {
           final (en, tr) = (manualEn[i].blocks[j], other[i].blocks[j]);
           // Code is never translated.
           if (en is ManualCode) expect((tr as ManualCode).code, en.code);
+          // The same screenshot, taken in each language.
+          if (en is ManualImage) {
+            final name = en.asset.split('/').last;
+            expect((tr as ManualImage).asset.split('/').last, name);
+          }
         }
       }
       expect(frame.title, isNotEmpty);

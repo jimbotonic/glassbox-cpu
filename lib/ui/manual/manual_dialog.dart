@@ -167,7 +167,36 @@ class _ManualDialogState extends State<ManualDialog> {
       padding: const EdgeInsets.only(bottom: 12),
       child: _ManualTableView(header: header, rows: rows),
     ),
+    ManualImage(:final asset, :final caption) => Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // As large as the app draws it, smaller if the page is narrower.
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Glass.border),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Image.asset(
+              asset,
+              semanticLabel: caption,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text.rich(inline(caption), style: _caption),
+        ],
+      ),
+    ),
   };
+
+  static const _caption = TextStyle(
+    color: Glass.muted,
+    fontSize: 12,
+    height: 1.4,
+  );
 
   static const _body = TextStyle(
     color: Glass.textSoft,

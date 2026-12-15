@@ -22,6 +22,7 @@ Future<void> show(WidgetTester t, Cpu cpu, String? source) async {
           child: DevicesPanel(
             cpu: cpu,
             onKey: (_) {},
+            onDskyKey: (_) {},
             hardware: HardwareController(cpu),
             usedPorts: used,
           ),
@@ -52,6 +53,13 @@ void main() {
     expect(find.textContaining(b.ledMatrix.toUpperCase()), findsWidgets);
     expect(find.textContaining(b.textLcd.toUpperCase()), findsNothing);
     expect(find.textContaining(b.keypad.toUpperCase()), findsNothing);
+    expect(find.text(b.dsky), findsNothing);
+
+    // The DSKY, on its own ports.
+    await show(t, cpu, 'LDI 0x80\nOUT 12\nHLT');
+    expect(find.text(b.dsky), findsOneWidget);
+    expect(find.textContaining(b.ledMatrix.toUpperCase()), findsNothing);
+    await show(t, cpu, 'LDI 1\nOUT 3\nOUT 4\nHLT');
 
     // Show all, then back.
     await t.tap(find.byTooltip(b.devicesShowAllTooltip));

@@ -51,6 +51,10 @@ const List<ManualChapter> manualFr = [
   ]),
 
   ManualChapter('La carte', [
+    ManualImage(
+      'assets/manual/fr/board.png',
+      'Le CPU Étendu qui joue à Snake, en vue Détaillée : la RAM, le chemin de données avec le microcode, l’afficheur et les périphériques E/S, et le programme.',
+    ),
     ManualText('De haut en bas et de gauche à droite :'),
     ManualTable(
       ['Partie', 'Ce qu’elle montre'],
@@ -379,13 +383,13 @@ const List<ManualChapter> manualFr = [
         [
           '3',
           'Matrice de LED, ligne',
-          'Choisit la ligne (0-7) pour le prochain octet.',
+          'Choisit la ligne 8 × 8 (0-7) pour le prochain octet.',
         ],
         [
           '4',
           'Matrice de LED, pixels',
-          'Les 8 LED de la ligne, bit 7 à gauche. La ligne suivante est '
-              'choisie ensuite.',
+          'Les 8 pixels de la ligne, bit 7 à gauche ; chaque pixel allume '
+              '2 × 2 LED. La ligne suivante est choisie ensuite.',
         ],
         [
           '5',
@@ -399,6 +403,43 @@ const List<ManualChapter> manualFr = [
           'Une note, jusqu’à la suivante : 0 est le silence, 60 le do du '
               'milieu (do4), 69 le la à 440 Hz ; un pas vaut un demi-ton. '
               'Le son se joue dans la version web.',
+        ],
+        [
+          '7',
+          'Matrice de LED, adresse',
+          'Choisit l’octet (0-31) du prochain octet de pixels.',
+        ],
+        [
+          '8',
+          'Matrice de LED, 16 × 16',
+          '8 LED, bit 7 à gauche. L’octet suivant est choisi ensuite.',
+        ],
+        [
+          '9',
+          'DSKY, chiffre',
+          'Choisit l’un des 24 chiffres : PROG 0-1, VERB 2-3, NOUN 4-5, '
+              'puis R1 6-11, R2 12-17 et R3 18-23. `IN 9` le relit.',
+        ],
+        [
+          '10',
+          'DSKY, données',
+          "`'0'`-`'9'`, `'+'`, `'-'` ou un blanc pour ce chiffre. Le chiffre "
+              'suivant est choisi ensuite.',
+        ],
+        [
+          '11',
+          'DSKY, voyants',
+          'Un bit par voyant : 7 RESTART, 6 PROG, 5 GIMBAL LOCK, 4 TEMP, '
+              '3 OPR ERR, 2 KEY REL, 1 NO ATT, 0 UPLINK ACTY.',
+        ],
+        [
+          '12',
+          'DSKY, touches',
+          "`IN` : la dernière touche, lue une fois : `'0'`-`'9'`, "
+              "`'V'` VERB, `'N'` NOUN, `'E'` ENTR, `'R'` RSET, `'C'`, `'P'`, "
+              "`'K'`, `'+'`, `'-'` ; 0 sinon. `OUT` : 1 allume COMP "
+              'ACTY, 2 fait clignoter VERB et NOUN, 4 permet l’interruption '
+              'clavier, 0x80 efface tous les chiffres.',
         ],
       ],
     ),
@@ -419,6 +460,58 @@ const List<ManualChapter> manualFr = [
       '        OUT 2         ; show it\n'
       '        JMP wait\n'
       'zero:   .db 0',
+    ),
+    ManualText(
+      'La matrice compte 16 × 16 LED et deux entrées. Les ports 3 et 4 '
+      'dessinent 8 × 8 pixels, une ligne à la fois ; chaque pixel allume un '
+      'carré de 2 × 2 LED. Les ports 7 et 8 atteignent chaque LED : la '
+      'matrice est alors une mémoire vidéo de 32 octets, deux par ligne, '
+      'moitié gauche d’abord. La LED de la ligne l, colonne c est dans '
+      'l’octet (16l + c) / 8, au bit 7 − c % 8 : trois `SHR` donnent '
+      'l’octet. `IN 8` relit l’octet choisi.',
+    ),
+    ManualCode(
+      '; Light the LED at row 5, column 9\n'
+      '        LDI 11        ; (5*16+9)/8\n'
+      '        OUT 7         ; select byte 11\n'
+      '        LDI 0x40      ; bit 7-9%8 = 6\n'
+      '        OUT 8\n'
+      '        HLT',
+    ),
+    ManualImage(
+      'assets/manual/fr/snake.png',
+      'Les périphériques de Snake : seuls ceux qu’utilise le programme s’affichent, et la matrice de LED prend la hauteur que les autres laissent.',
+    ),
+    ManualText(
+      'Le **DSKY** reprend l’afficheur et le clavier de l’ordinateur de '
+      'guidage d’Apollo : PROG, VERB et NOUN, trois registres d’un signe '
+      'et cinq chiffres, huit voyants et 19 touches. Choisissez un chiffre '
+      'sur le port 9, puis écrivez des caractères sur le port 10 : chacun '
+      'passe au chiffre suivant, un registre prend donc six écritures. '
+      'Cliquez sur le DSKY pour y taper : V, N, chiffres, + et −, C, P, K, '
+      'Entrée et R. Avec le bit 2 du port 12 et l’interrupteur '
+      'Interruptions, une touche appelle la routine en 0x14, comme le '
+      'clavier.',
+    ),
+    ManualCode(
+      '; VERB 16 on the DSKY\n'
+      '        LDI 2         ; VERB: digits 2-3\n'
+      '        OUT 9\n'
+      "        LDI '1'\n"
+      '        OUT 10        ; then digit 3\n'
+      "        LDI '6'\n"
+      '        OUT 10\n'
+      '        LDI 0x40      ; the PROG lamp\n'
+      '        OUT 11\n'
+      '        HLT',
+    ),
+    ManualImage(
+      'assets/manual/fr/dsky.png',
+      'Le programme DSKY après VERB 16 NOUN 36 ENTR : l’horloge de la mission compte dans R3, en centièmes de seconde.',
+    ),
+    ManualImage(
+      'assets/manual/fr/alarm1202.png',
+      'L’alarme 1202 : le DSKY compact à côté de la matrice et du buzzer. PROG et RESTART sont allumés, et V05 N09 clignote avec 01202 dans R1.',
     ),
     ManualHeading('Matériel réel'),
     ManualText(

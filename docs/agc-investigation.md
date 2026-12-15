@@ -72,7 +72,7 @@ The DSKY and 1202 programs need about 200 bytes each, and they need what the AGC
 
 ## Design: timer and interrupts in Extended mode
 
-This document is the reference for the design: decisions D1–D32 are recorded below.
+This document is the reference for the design: decisions D1–D33 are recorded below.
 
 ### Why interrupts fit the AGC programs
 
@@ -169,6 +169,7 @@ One datapath row is about 94 px (Classic → Extended adds one: I/O PORT). One m
 | D30 | **`.org` fills the gap with zeros, marked as data**, and a label on its line names the new address. `.org` cannot go back. | Built (Dec 15). Marked as data, the filler shows as bytes rather than a run of `NOP`s in the RAM panel. |
 | D31 | **B is not saved, and cannot be**: no instruction reads B, and every ALU instruction (`ADI`, `CMP`, `ADD`…) loads it. A handler that computes can change B between a main loop's `LDB` and `LDA [B]` / `STA [B]`. The built-in programs use one of three cures, each named in its comments: the handler only notes the event and the main loop works (Snake); the main loop uses no pointer (Stopwatch: `LDA time+n`); or `DI` / `EI` around the pair, a critical section (DSKY, 1202). | Built (Dec 15). Saving B would need a new instruction; the three cures teach more. |
 | D32 | **Interrupt programs prove their stack while running**: their tests track the lowest stack pointer and fail if the stack wrote over the program. A size limit cannot tell: CALL depth, INT and the handler's PUSH add up differently in each. | Built (Dec 15). It caught the DSKY's stack overwriting its "OPR ERR" string at 254 bytes. |
+| D33 | **A DSKY device on ports 9–12** replaces the LCD and keypad in the two Apollo programs: 24 digits (PROG, VERB, NOUN, R1–R3) written through a digit pointer that moves on after each character, eight lamps, COMP ACTY, flashing VERB and NOUN, and the 19 keys, read as letters (`'V'`, `'E'`…). Its key interrupt shares the keypad's vector 0x14. It draws in full when it has the devices column to itself, compact beside other devices or under the datapath. | Built (Dec 15). Both programs now show what the crews saw: V16 N36 with the clock in R3, and the 1202 as the PROG lamp with V05 N09 flashing. Both fit at 1911 × 925 without scrolling (the 1202 scrolled 133 px with the LCD and keypad). The DSKY program dropped the buzzer, which the real DSKY did not have. The bridges do not mirror it yet. |
 
 #### To reduce the scrolling that already exists (proposed)
 
@@ -180,7 +181,7 @@ One datapath row is about 94 px (Classic → Extended adds one: I/O PORT). One m
 
 - **The top bar has room** for the Interrupts switch: its first row now holds the machine switch, View, the manual (?) and About (i).
 - **The keypad card** in the devices panel needs a small "IRQ on" mark for D16.
-- **Assembler:** `.org` does not exist yet, and handlers at 0x10 and 0x14 need it.
+- **Assembler:** `.org` (D30) places the handlers at 0x10 and 0x14.
 
 ### User manual
 
