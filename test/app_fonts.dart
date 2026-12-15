@@ -8,6 +8,7 @@ import 'dart:io';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_8_bit_cpu_simulator/ui/board/first_that_fits.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _roboto =
@@ -41,7 +42,20 @@ bool get appFontsFound => File('$_roboto/Roboto-Regular.ttf').existsSync();
 Finder shown(Finder finder) {
   final element = finder.evaluate().firstWhere((e) {
     final box = e.renderObject;
-    return box is RenderBox && box.attached && box.hasSize;
+    return box is RenderBox && box.attached && box.hasSize && _onScreen(box);
   });
   return find.byElementPredicate((e) => e == element);
+}
+
+/// Whether [box] is not inside a [FirstThatFits] layout that is off screen.
+/// Those keep the size of their last measure, so hasSize does not tell.
+bool _onScreen(RenderObject box) {
+  RenderObject child = box;
+  for (var parent = box.parent; parent != null; parent = parent.parent) {
+    if (parent is RenderFirstThatFits && parent.shownChild != child) {
+      return false;
+    }
+    child = parent;
+  }
+  return true;
 }

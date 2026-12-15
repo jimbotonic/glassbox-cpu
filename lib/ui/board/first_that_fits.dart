@@ -25,6 +25,9 @@ class RenderFirstThatFits extends RenderBox
         RenderBoxContainerDefaultsMixin<RenderBox, _FitParentData> {
   RenderBox? _shown;
 
+  /// The child on screen; the others are laid out only to be measured.
+  RenderBox? get shownChild => _shown;
+
   @override
   void setupParentData(RenderBox child) {
     if (child.parentData is! _FitParentData) {
