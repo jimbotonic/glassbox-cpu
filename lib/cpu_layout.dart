@@ -204,9 +204,11 @@ class CPULayout extends StatelessWidget {
     final devicesBeside =
         extended && centreWidth(boardWidth) >= _devicesColumnFrom;
     // In Extended the display (port 0) heads the devices: the datapath
-    // keeps two columns of six rows, the timer included.
-    final devices = Column(
+    // keeps two columns of six rows, the timer included. Beside the
+    // datapath, the devices fill the column's height.
+    Widget devices({required bool fill}) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
       children: [
         DisplayPanel(
           cpu: cpu,
@@ -214,11 +216,19 @@ class CPULayout extends StatelessWidget {
           active: info.step != null && ControlWord.oi.isActive(cpu.controlWord),
         ),
         const SizedBox(height: _gap),
-        DevicesPanel(
-          cpu: cpu,
-          onKey: onKeypadKey,
-          hardware: hardware,
-          usedPorts: assembly == null ? null : portsUsed(assembly!, cpu.mode),
+        Builder(
+          builder: (context) {
+            final panel = DevicesPanel(
+              cpu: cpu,
+              onKey: onKeypadKey,
+              hardware: hardware,
+              usedPorts: assembly == null
+                  ? null
+                  : portsUsed(assembly!, cpu.mode),
+              fill: fill,
+            );
+            return fill ? Expanded(child: panel) : panel;
+          },
         ),
       ],
     );
@@ -245,7 +255,7 @@ class CPULayout extends StatelessWidget {
                 ),
                 if (extended && !devicesBeside) ...[
                   const SizedBox(height: _gap),
-                  devices,
+                  devices(fill: false),
                 ],
                 if (detailedView) ...[
                   const SizedBox(height: _gap),
@@ -263,9 +273,18 @@ class CPULayout extends StatelessWidget {
       children: [
         Expanded(child: main),
         const SizedBox(width: _gap),
+        // As tall as the column, the matrix taking the height left; when
+        // the devices need more, the column scrolls.
         SizedBox(
           width: _devicesWidth,
-          child: SingleChildScrollView(child: devices),
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(child: devices(fill: true)),
+              ),
+            ),
+          ),
         ),
       ],
     );

@@ -261,6 +261,81 @@ void main() {
       expect(m.isLit(6, 1), isFalse);
     });
 
+    test('the 16x16 interface is 32 bytes of video memory', () {
+      final m = LedMatrix(
+        rowPort: 3,
+        dataPort: 4,
+        addressPort: 7,
+        pixelPort: 8,
+      );
+      expect(m.usedVideo, isFalse);
+      // Cell row*16+col is in byte cell/8: row 5, column 9 -> byte 11.
+      m.write(7, (5 * 16 + 9) >> 3);
+      m.write(8, 0x40); // bit 6: column 8 + 1
+      expect(m.usedVideo, isTrue);
+      expect(m.isLedLit(5, 9), isTrue);
+      expect(m.isLedLit(5, 8), isFalse);
+      expect(m.selectedByte, 12, reason: 'moves to the next byte');
+      expect(m.read(7), 12);
+      m.write(7, 11);
+      expect(m.read(8), 0x40, reason: 'read back, without moving on');
+      expect(m.selectedByte, 11);
+      // The last byte wraps to the first.
+      m.write(7, 31);
+      m.write(8, 1);
+      expect(m.isLedLit(15, 15), isTrue);
+      expect(m.selectedByte, 0);
+    });
+
+    test('an 8x8 pixel lights 2x2 LEDs', () {
+      final m = LedMatrix(
+        rowPort: 3,
+        dataPort: 4,
+        addressPort: 7,
+        pixelPort: 8,
+      );
+      m.write(3, 2);
+      m.write(4, 0x10); // row 2, column 3
+      for (final (r, c) in [(4, 6), (4, 7), (5, 6), (5, 7)]) {
+        expect(m.isLedLit(r, c), isTrue, reason: '($r, $c)');
+      }
+      expect(m.isLedLit(4, 8), isFalse);
+      expect(m.isLedLit(6, 6), isFalse);
+      expect(m.usedVideo, isFalse);
+    });
+
+    test('step-back, reset and replay cover the 16x16 interface', () {
+      LedMatrix fresh() => LedMatrix(
+        rowPort: 3,
+        dataPort: 4,
+        addressPort: 7,
+        pixelPort: 8,
+      );
+      final m = fresh();
+      // Nothing of it to replay until the program uses it.
+      expect(m.replay().any((w) => w.$1 == 7 || w.$1 == 8), isFalse);
+      m.write(7, 30);
+      m.write(8, 0xA5);
+      final saved = m.save();
+      m.write(7, 30);
+      m.write(8, 0);
+      m.restore(saved);
+      expect(m.video[30], 0xA5);
+      expect(m.selectedByte, 31);
+      expect(m.usedVideo, isTrue);
+
+      final copy = fresh();
+      for (final (port, value) in m.replay()) {
+        copy.write(port, value);
+      }
+      expect(copy.video, m.video);
+      expect(copy.selectedByte, m.selectedByte);
+
+      m.reset();
+      expect(m.video, everyElement(0));
+      expect(m.usedVideo, isFalse);
+    });
+
     test('keypad gives each press once, as ASCII', () {
       final k = Keypad(port: 5);
       expect(k.read(5), 0);

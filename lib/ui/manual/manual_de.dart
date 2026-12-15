@@ -367,13 +367,13 @@ const List<ManualChapter> manualDe = [
         [
           '3',
           'LED-Matrix, Zeile',
-          'Wählt die Zeile (0-7) für das nächste Byte.',
+          'Wählt die 8 × 8-Zeile (0-7) für das nächste Byte.',
         ],
         [
           '4',
           'LED-Matrix, Pixel',
-          'Die 8 LEDs der Zeile, Bit 7 links. Danach ist die nächste Zeile '
-              'gewählt.',
+          'Die 8 Pixel der Zeile, Bit 7 links; jedes Pixel lässt 2 × 2 LEDs '
+              'leuchten. Danach ist die nächste Zeile gewählt.',
         ],
         [
           '5',
@@ -387,6 +387,16 @@ const List<ManualChapter> manualDe = [
           'Ein Ton bis zum nächsten: 0 ist still, 60 das mittlere C (C4), 69 '
               'das A mit 440 Hz; ein Schritt ist ein Halbton. Hörbar in der '
               'Web-Version.',
+        ],
+        [
+          '7',
+          'LED-Matrix, Adresse',
+          'Wählt das Byte (0-31) für das nächste Pixelbyte.',
+        ],
+        [
+          '8',
+          'LED-Matrix, 16 × 16',
+          '8 LEDs, Bit 7 links. Danach ist das nächste Byte gewählt.',
         ],
       ],
     ),
@@ -407,6 +417,23 @@ const List<ManualChapter> manualDe = [
       '        OUT 2         ; show it\n'
       '        JMP wait\n'
       'zero:   .db 0',
+    ),
+    ManualText(
+      'Die Matrix hat 16 × 16 LEDs und zwei Zugänge. Die Ports 3 und 4 '
+      'zeichnen 8 × 8 Pixel, Zeile für Zeile; jedes Pixel lässt ein Quadrat '
+      'aus 2 × 2 LEDs leuchten. Die Ports 7 und 8 erreichen jede LED: Die '
+      'Matrix ist dann ein Videospeicher aus 32 Bytes, zwei pro Zeile, die '
+      'linke Hälfte zuerst. Die LED in Zeile z, Spalte s liegt in Byte '
+      '(16z + s) / 8, bei Bit 7 − s % 8: Drei `SHR` ergeben das Byte. '
+      '`IN 8` liest das gewählte Byte zurück.',
+    ),
+    ManualCode(
+      '; Light the LED at row 5, column 9\n'
+      '        LDI 11        ; (5*16+9)/8\n'
+      '        OUT 7         ; select byte 11\n'
+      '        LDI 0x40      ; bit 7-9%8 = 6\n'
+      '        OUT 8\n'
+      '        HLT',
     ),
     ManualHeading('Echte Hardware'),
     ManualText(

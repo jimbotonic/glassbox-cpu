@@ -53,7 +53,7 @@ Live demo: [glassbox.dubuisson.ch](https://glassbox.dubuisson.ch)
 
 **Devices and hardware** (Extended CPU)
 
-- A **16×2 text LCD** (HD44780 command set, custom characters), an **8×8 LED matrix** and a **4×4 keypad** on I/O ports.
+- A **16×2 text LCD** (HD44780 command set, custom characters), a **16×16 LED matrix** (with an 8×8 interface for simple programs) and a **4×4 keypad** on I/O ports. The devices panel shows only the devices the program uses, the matrix taking the height the others leave.
 - **Real hardware bridge:** mirror the ports to a physical LCD, LED matrix, OLED and keypad over USB serial or Wi-Fi.
 
 ## Languages
@@ -141,11 +141,15 @@ The ALU always works on A and B, so ADD, SUB, AND, OR, XOR, CMP, ADI and SBI ove
 | 1    | Text LCD 16×2: command    | out       | HD44780 instructions: `0x38` 2 lines, `0x0C` display on, `0x01` clear, `0x80+addr` cursor (line 2 at `0x40`), `0x40+addr` custom characters. `IN 1` reads the cursor address |
 | 2    | Text LCD 16×2: data       | out       | A character at the cursor, which then moves on                         |
 | 3    | LED matrix 8×8: row       | out       | Selects the row (0–7) for the next data byte                           |
-| 4    | LED matrix 8×8: data      | out       | The row's LEDs, bit 7 on the left; the next row is selected after it   |
+| 4    | LED matrix 8×8: data      | out       | The row's 8 pixels, bit 7 on the left, each lighting 2×2 LEDs; the next row is selected after it |
 | 5    | Keypad 4×4                | in        | ASCII of the last key pressed (`0`–`9`, `A`–`D`, `*`, `#`), read once; 0 if none |
 | 6    | Buzzer                    | out       | A note until the next write: 0 silent, 1–127 MIDI note (60 = C4, 69 = A4 at 440 Hz). Sound in the web version |
+| 7    | LED matrix 16×16: address | out       | Selects the byte (0–31) for the next pixel byte. `IN 7` reads it       |
+| 8    | LED matrix 16×16: pixels  | out       | 8 LEDs, bit 7 on the left; the next byte is selected after it. `IN 8` reads the selected byte |
 
 Like the real HD44780, the LCD starts with its display off: send `0x38` and `0x0C` first.
+
+The LED matrix has 16×16 LEDs and two ways in. Ports 3–4 draw 8×8 pixels, each lighting 2×2 LEDs, so the first programs fill the whole matrix. Ports 7–8 reach every LED: the matrix is 32 bytes of video memory, two per row, left half first. The LED at row r, column c is in byte (16r + c) / 8, at bit 7 − c % 8, so for a cell number `16r + c` three `SHR` give the byte.
 
 ### Timer and interrupts
 

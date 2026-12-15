@@ -130,12 +130,17 @@ abstract class BoardStrings {
   String get lcdDataPort; // 'LCD data'
   String get matrixRowPort; // 'matrix row'
   String get matrixDataPort; // 'matrix data'
+  String get matrixAddressPort; // 'matrix address'
+  String get matrixPixelPort; // 'matrix pixels'
+  String get matrixScaled; // '8×8 · a pixel lights 2×2 LEDs'
+  String matrixVideo(String byte); // '16×16 · next byte 0x05'
   String get keypadPort; // 'keypad'
   String get displayPort; // 'display'
   String get nothingConnected; // 'nothing connected'
   String get commandRole; // 'command'
   String get dataRole; // 'data'
   String get rowRole; // 'row'
+  String get addressRole; // 'address'
 
   /// Label of a part a board reports, by its protocol name (`lcd`, …).
   String hardwarePart(String part);
@@ -448,6 +453,14 @@ class _En implements BoardStrings {
   @override
   String get matrixDataPort => 'matrix data';
   @override
+  String get matrixAddressPort => 'matrix address';
+  @override
+  String get matrixPixelPort => 'matrix pixels';
+  @override
+  String get matrixScaled => '8×8 · a pixel lights 2×2 LEDs';
+  @override
+  String matrixVideo(String byte) => '16×16 · next byte $byte';
+  @override
   String get keypadPort => 'keypad';
   @override
   String get displayPort => 'display';
@@ -459,6 +472,8 @@ class _En implements BoardStrings {
   String get dataRole => 'data';
   @override
   String get rowRole => 'row';
+  @override
+  String get addressRole => 'address';
   @override
   String hardwarePart(String part) => switch (part) {
     'lcd' => 'HD44780 text LCD',
@@ -854,6 +869,14 @@ class _Fr implements BoardStrings {
   @override
   String get matrixDataPort => 'données de la matrice';
   @override
+  String get matrixAddressPort => 'adresse de la matrice';
+  @override
+  String get matrixPixelPort => 'pixels de la matrice';
+  @override
+  String get matrixScaled => '8×8 · un pixel allume 2×2 LED';
+  @override
+  String matrixVideo(String byte) => '16×16 · octet suivant $byte';
+  @override
   String get keypadPort => 'clavier';
   @override
   String get displayPort => 'afficheur';
@@ -865,6 +888,8 @@ class _Fr implements BoardStrings {
   String get dataRole => 'données';
   @override
   String get rowRole => 'ligne';
+  @override
+  String get addressRole => 'adresse';
   @override
   String hardwarePart(String part) => switch (part) {
     'lcd' => 'LCD texte HD44780',
@@ -1262,6 +1287,14 @@ class _De implements BoardStrings {
   @override
   String get matrixDataPort => 'Matrixdaten';
   @override
+  String get matrixAddressPort => 'Matrixadresse';
+  @override
+  String get matrixPixelPort => 'Matrixpixel';
+  @override
+  String get matrixScaled => '8×8 · ein Pixel = 2×2 LEDs';
+  @override
+  String matrixVideo(String byte) => '16×16 · nächstes Byte $byte';
+  @override
   String get keypadPort => 'Tastenfeld';
   @override
   String get displayPort => 'Anzeige';
@@ -1273,6 +1306,8 @@ class _De implements BoardStrings {
   String get dataRole => 'Daten';
   @override
   String get rowRole => 'Zeile';
+  @override
+  String get addressRole => 'Adresse';
   @override
   String hardwarePart(String part) => switch (part) {
     'lcd' => 'HD44780-Text-LCD',

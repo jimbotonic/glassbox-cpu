@@ -379,13 +379,13 @@ const List<ManualChapter> manualFr = [
         [
           '3',
           'Matrice de LED, ligne',
-          'Choisit la ligne (0-7) pour le prochain octet.',
+          'Choisit la ligne 8 × 8 (0-7) pour le prochain octet.',
         ],
         [
           '4',
           'Matrice de LED, pixels',
-          'Les 8 LED de la ligne, bit 7 à gauche. La ligne suivante est '
-              'choisie ensuite.',
+          'Les 8 pixels de la ligne, bit 7 à gauche ; chaque pixel allume '
+              '2 × 2 LED. La ligne suivante est choisie ensuite.',
         ],
         [
           '5',
@@ -399,6 +399,16 @@ const List<ManualChapter> manualFr = [
           'Une note, jusqu’à la suivante : 0 est le silence, 60 le do du '
               'milieu (do4), 69 le la à 440 Hz ; un pas vaut un demi-ton. '
               'Le son se joue dans la version web.',
+        ],
+        [
+          '7',
+          'Matrice de LED, adresse',
+          'Choisit l’octet (0-31) du prochain octet de pixels.',
+        ],
+        [
+          '8',
+          'Matrice de LED, 16 × 16',
+          '8 LED, bit 7 à gauche. L’octet suivant est choisi ensuite.',
         ],
       ],
     ),
@@ -419,6 +429,23 @@ const List<ManualChapter> manualFr = [
       '        OUT 2         ; show it\n'
       '        JMP wait\n'
       'zero:   .db 0',
+    ),
+    ManualText(
+      'La matrice compte 16 × 16 LED et deux entrées. Les ports 3 et 4 '
+      'dessinent 8 × 8 pixels, une ligne à la fois ; chaque pixel allume un '
+      'carré de 2 × 2 LED. Les ports 7 et 8 atteignent chaque LED : la '
+      'matrice est alors une mémoire vidéo de 32 octets, deux par ligne, '
+      'moitié gauche d’abord. La LED de la ligne l, colonne c est dans '
+      'l’octet (16l + c) / 8, au bit 7 − c % 8 : trois `SHR` donnent '
+      'l’octet. `IN 8` relit l’octet choisi.',
+    ),
+    ManualCode(
+      '; Light the LED at row 5, column 9\n'
+      '        LDI 11        ; (5*16+9)/8\n'
+      '        OUT 7         ; select byte 11\n'
+      '        LDI 0x40      ; bit 7-9%8 = 6\n'
+      '        OUT 8\n'
+      '        HLT',
     ),
     ManualHeading('Matériel réel'),
     ManualText(

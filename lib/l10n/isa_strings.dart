@@ -438,8 +438,20 @@ class _En implements IsaStrings {
       '0x01 clear, 0x0C display on, 0x80+addr cursor; IN: cursor address',
     ),
     2 => ('Text LCD data', 'A character at the cursor, which moves on'),
-    3 => ('LED matrix row', 'Selects the row (0-7) the next data byte lights'),
-    4 => ('LED matrix data', 'Bit 7 = left LED; then the next row is selected'),
+    3 => (
+      'LED matrix row',
+      'Selects the 8x8 row (0-7) the next data byte lights; a pixel is '
+          '2x2 LEDs',
+    ),
+    4 => ('LED matrix data', 'Bit 7 = left pixel; then the next row is selected'),
+    7 => (
+      'LED matrix address',
+      '16x16: selects byte 0-31; LED row*16+col is in byte (row*16+col)/8',
+    ),
+    8 => (
+      'LED matrix pixels',
+      '16x16: 8 LEDs, bit 7 on the left; then the next byte is selected',
+    ),
     6 => ('Buzzer', 'A note until the next write: 0 silent, 60 = C4, 69 = A4'),
     _ => (
       'Keypad',
@@ -802,11 +814,21 @@ class _Fr implements IsaStrings {
     2 => ('Données LCD texte', 'Un caractère au curseur, qui avance'),
     3 => (
       'Ligne matrice LED',
-      "Choisit la ligne (0-7) qu'allume le prochain octet de données",
+      "Choisit la ligne 8x8 (0-7) qu'allume le prochain octet de données ; "
+          'un pixel = 2x2 LED',
     ),
     4 => (
       'Données matrice LED',
-      'Bit 7 = LED de gauche ; puis la ligne suivante est choisie',
+      'Bit 7 = pixel de gauche ; puis la ligne suivante est choisie',
+    ),
+    7 => (
+      'Adresse matrice LED',
+      '16x16 : choisit l’octet 0-31 ; la LED ligne*16+col est dans '
+          'l’octet (ligne*16+col)/8',
+    ),
+    8 => (
+      'Pixels matrice LED',
+      '16x16 : 8 LED, bit 7 à gauche ; puis l’octet suivant est choisi',
     ),
     6 => (
       'Buzzer',
@@ -1177,11 +1199,21 @@ class _De implements IsaStrings {
     2 => ('Text-LCD Daten', 'Ein Zeichen am Cursor, der weiterrückt'),
     3 => (
       'LED-Matrix Zeile',
-      'Wählt die Zeile (0-7), die das nächste Datenbyte leuchten lässt',
+      'Wählt die 8x8-Zeile (0-7), die das nächste Datenbyte leuchten lässt; '
+          'ein Pixel = 2x2 LEDs',
     ),
     4 => (
       'LED-Matrix Daten',
-      'Bit 7 = linke LED; danach ist die nächste Zeile gewählt',
+      'Bit 7 = linkes Pixel; danach ist die nächste Zeile gewählt',
+    ),
+    7 => (
+      'LED-Matrix Adresse',
+      '16x16: wählt Byte 0-31; LED Zeile*16+Spalte liegt in Byte '
+          '(Zeile*16+Spalte)/8',
+    ),
+    8 => (
+      'LED-Matrix Pixel',
+      '16x16: 8 LEDs, Bit 7 links; danach ist das nächste Byte gewählt',
     ),
     6 => (
       'Summer',

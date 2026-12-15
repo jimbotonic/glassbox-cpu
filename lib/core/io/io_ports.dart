@@ -77,10 +77,10 @@ class IoPorts {
   }
 
   /// The devices of the Extended CPU: LCD on ports 1-2, LED matrix on
-  /// ports 3-4, keypad on port 5, buzzer on port 6.
+  /// ports 3-4 (8x8) and 7-8 (16x16), keypad on port 5, buzzer on port 6.
   factory IoPorts.standard() => IoPorts([
     TextLcd(commandPort: 1, dataPort: 2),
-    LedMatrix(rowPort: 3, dataPort: 4),
+    LedMatrix(rowPort: 3, dataPort: 4, addressPort: 7, pixelPort: 8),
     Keypad(port: 5),
     Buzzer(port: 6),
   ]);

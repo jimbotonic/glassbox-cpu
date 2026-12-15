@@ -66,6 +66,7 @@ class _Run {
 
   int get note => cpu.io.device<Buzzer>()!.note;
   List<int> get matrix => cpu.io.device<LedMatrix>()!.rows;
+  List<int> get video => cpu.io.device<LedMatrix>()!.video;
   int ram(String label) => cpu.ram[assembled.symbols[label.toUpperCase()]!];
 
   /// The stack never wrote over the program.
@@ -217,19 +218,46 @@ void main() {
   });
 
   group('Snake', () {
-    /// Steers toward the dot, never straight back.
+    /// Steers toward the dot, never straight back, and only into room
+    /// the snake fits in: the free cells reachable from the next one.
     String? steer(_Run r) {
       final pos = r.ram('pos'), food = r.ram('food'), d = r.ram('d');
-      final pr = pos ~/ 8, pc = pos % 8, fr = food ~/ 8, fc = food % 8;
-      if (fr != pr) {
-        final key = fr > pr ? '8' : '2';
-        return (key == '8' && d == 248) || (key == '2' && d == 8) ? '6' : key;
+      final pr = pos ~/ 16, pc = pos % 16, fr = food ~/ 16, fc = food % 16;
+      const steps = {'2': 240, '4': 255, '6': 1, '8': 16};
+      bool lit(int cell) =>
+          (r.video[cell >> 3] >> (7 - cell % 8)) & 1 == 1 && cell != food;
+      int room(int from) {
+        final seen = {from, pos};
+        final todo = [from];
+        while (todo.isNotEmpty) {
+          final cell = todo.removeLast();
+          for (final step in steps.values) {
+            final next = (cell + step) & 0xFF;
+            if (!lit(next) && seen.add(next)) todo.add(next);
+          }
+        }
+        return seen.length - 1;
       }
-      if (fc != pc) {
-        final key = fc > pc ? '6' : '4';
-        return (key == '6' && d == 255) || (key == '4' && d == 1) ? '8' : key;
+
+      final length = r.ram('score') + 2;
+      final wanted = [
+        if (fr > pr) '8',
+        if (fr < pr) '2',
+        if (fc > pc) '6',
+        if (fc < pc) '4',
+        ...['2', '4', '6', '8'],
+      ];
+      String? best;
+      var bestRoom = -1;
+      for (final key in wanted) {
+        final step = steps[key]!;
+        final next = (pos + step) & 0xFF;
+        if ((step + d) & 0xFF == 0 || lit(next)) continue;
+        final space = room(next);
+        if (space >= length) return step == d ? null : key;
+        if (space > bestRoom) (best, bestRoom) = (key, space);
       }
-      return null;
+      return best == null || steps[best] == d ? null : best;
     }
 
     test('eats, grows and scores; moves evenly', () {
@@ -251,8 +279,27 @@ void main() {
       expect(r.ram('score'), 5);
       expect(r.cpu.outputRegister, 5, reason: 'score on the display');
       // The snake, 6 long after 5 dots, and a new dot.
-      expect(r.matrix.map(_bits).reduce((a, b) => a + b), 7);
+      expect(r.video.map(_bits).reduce((a, b) => a + b), 7);
+      expect(r.matrix, everyElement(0), reason: 'all on the 16x16 side');
       expect(gaps.skip(1).every((g) => g > 450 && g < 800), isTrue);
+      r.expectStackClear();
+    });
+
+    test('grows past 16 cells on the 16x16 board', () {
+      final r = _Run(BuiltinProgramId.snake);
+      while (r.ram('score') < 20 && !r.cpu.halted) {
+        final before = r.ram('pos');
+        while (r.ram('pos') == before && !r.cpu.halted) {
+          r.tick();
+        }
+        final key = steer(r);
+        if (key != null) r.cpu.io.device<Keypad>()!.press(key);
+      }
+      r.run(600);
+      expect(r.cpu.halted, isFalse, reason: 'still playing');
+      expect(r.ram('score'), 20);
+      // 21 cells of snake and a dot.
+      expect(r.video.map(_bits).reduce((a, b) => a + b), 22);
       r.expectStackClear();
     });
 
@@ -270,7 +317,7 @@ void main() {
       r.press(switch (d) {
         1 => '4',
         255 => '6',
-        8 => '2',
+        16 => '2',
         _ => '8',
       });
       r.run(3000);

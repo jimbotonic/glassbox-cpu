@@ -19,8 +19,8 @@ GlassBox can mirror its I/O ports to a real board, so a program that writes to t
 | Part                                   | Ports       | Bus  | Notes                                                    |
 | -------------------------------------- | ----------- | ---- | -------------------------------------------------------- |
 | HD44780 16×2 LCD with PCF8574 backpack | 1–2         | I2C  | Address 0x27 (or 0x3F). Detected at boot.                |
-| SSD1306 128×64 OLED                    | 0, 1–2, 3–4 | I2C  | Address 0x3C. Shows port 0, the LCD text and the matrix. Detected at boot. |
-| MAX7219 8×8 LED matrix module          | 3–4         | SPI  | Not detectable: set `USE_MATRIX` / pass `--matrix`.      |
+| SSD1306 128×64 OLED                    | 0, 1–2, 3–4 | I2C  | Address 0x3C. Shows port 0, the LCD text and the matrix (8×8 interface). Detected at boot. |
+| MAX7219 8×8 LED matrix module          | 3–4         | SPI  | Not detectable: set `USE_MATRIX` / pass `--matrix`. Shows the 8×8 interface; the 16×16 one (ports 7–8) is not mirrored yet. |
 | 4×4 membrane keypad                    | 5           | GPIO | Not detectable: set `USE_KEYPAD` / pass `--keypad`.      |
 | Passive piezo buzzer                   | 6           | GPIO | Not detectable: set `USE_BUZZER` / pass `--buzzer`. A *passive* buzzer: an active one only beeps at its own pitch. |
 

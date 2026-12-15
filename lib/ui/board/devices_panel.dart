@@ -1,7 +1,10 @@
 import '../../audio/buzzer_sound.dart';
 import '../../audio/tone.dart';
 import '../../core/io/buzzer.dart';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../core/control_word.dart';
@@ -32,6 +35,10 @@ class DevicesPanel extends StatelessWidget {
   /// program is assembled: then every device shows.
   final Set<int>? usedPorts;
 
+  /// Whether the panel fills a column of bounded height: the LED matrix
+  /// then takes the height the other devices leave.
+  final bool fill;
+
   /// Whether devices the program does not use show too. Shared by every
   /// panel, so the choice survives the panel moving beside or under the
   /// datapath.
@@ -43,6 +50,7 @@ class DevicesPanel extends StatelessWidget {
     required this.onKey,
     required this.hardware,
     this.usedPorts,
+    this.fill = false,
   });
 
   /// What [device] does on the bus during the step just executed.
@@ -84,10 +92,63 @@ class DevicesPanel extends StatelessWidget {
           io.device<Buzzer>(),
         ].any((d) => d != null && !d.ports.any(used.contains));
 
+    // The matrix shows the interface the program draws through.
+    final video =
+        matrix != null &&
+        (matrix.usedVideo ||
+            (used != null &&
+                [matrix.addressPort, matrix.pixelPort].any(used.contains)));
+    final lcdCard = lcd == null
+        ? null
+        : _DeviceCard(device: lcd, role: _role(lcd), child: _LcdView(lcd: lcd));
+    final keypadCard = keypad == null
+        ? null
+        : _DeviceCard(
+            device: keypad,
+            role: _role(keypad),
+            child: _KeypadView(keypad: keypad, onKey: onKey),
+          );
+    final buzzerCard = buzzer == null
+        ? null
+        : _DeviceCard(
+            device: buzzer,
+            role: _role(buzzer),
+            child: _BuzzerView(buzzer: buzzer),
+          );
+    final small = [?lcdCard, ?keypadCard, ?buzzerCard];
+    // In a filled column: the LCD on its own row, the keypad and the
+    // buzzer side by side, the buzzer taking the width the keypad leaves.
+    final fillRows = <Widget>[
+      ?lcdCard,
+      if (keypadCard != null && buzzerCard != null)
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            keypadCard,
+            const SizedBox(width: 12),
+            Expanded(child: buzzerCard),
+          ],
+        )
+      else
+        ?keypadCard ?? buzzerCard,
+    ];
+    final matrixCard = matrix == null
+        ? null
+        : _DeviceCard(
+            device: matrix,
+            role: _role(matrix),
+            ports: video
+                ? [matrix.addressPort!, matrix.pixelPort!]
+                : [matrix.rowPort, matrix.dataPort],
+            stretch: fill,
+            child: _MatrixView(matrix: matrix, video: video, fill: fill),
+          );
+
     return GlassPanel(
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
         children: [
           // The note gives way first, then the title gets smaller: the
           // header fits the 400 px devices column in every language.
@@ -120,38 +181,24 @@ class DevicesPanel extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          if (lcd == null && matrix == null && keypad == null && buzzer == null)
+          if (small.isEmpty && matrixCard == null)
             Text(t.devicesNoneUsed, style: Glass.note)
-          else
+          else if (fill) ...[
+            // The LCD, then the keypad with the buzzer beside it, then
+            // the matrix in all the height left.
+            for (final (i, row) in fillRows.indexed) ...[
+              if (i > 0) const SizedBox(height: 12),
+              row,
+            ],
+            if (matrixCard != null) ...[
+              if (fillRows.isNotEmpty) const SizedBox(height: 12),
+              Expanded(child: matrixCard),
+            ],
+          ] else
             Wrap(
               spacing: 12,
               runSpacing: 12,
-              children: [
-                if (lcd != null)
-                  _DeviceCard(
-                    device: lcd,
-                    role: _role(lcd),
-                    child: _LcdView(lcd: lcd),
-                  ),
-                if (keypad != null)
-                  _DeviceCard(
-                    device: keypad,
-                    role: _role(keypad),
-                    child: _KeypadView(keypad: keypad, onKey: onKey),
-                  ),
-                if (matrix != null)
-                  _DeviceCard(
-                    device: matrix,
-                    role: _role(matrix),
-                    child: _MatrixView(matrix: matrix),
-                  ),
-                if (buzzer != null)
-                  _DeviceCard(
-                    device: buzzer,
-                    role: _role(buzzer),
-                    child: _BuzzerView(buzzer: buzzer),
-                  ),
-              ],
+              children: [...small, ?matrixCard],
             ),
         ],
       ),
@@ -193,50 +240,79 @@ class _DeviceCard extends StatelessWidget {
   final BusRole role;
   final Widget child;
 
+  /// The ports to name, when not all of the device's: the matrix names
+  /// the interface in use.
+  final List<int>? ports;
+
+  /// Whether the card takes the width and height it is given, its
+  /// [child] the height left under the header; otherwise it is as small
+  /// as its content.
+  final bool stretch;
+
   const _DeviceCard({
     required this.device,
     required this.role,
     required this.child,
+    this.ports,
+    this.stretch = false,
   });
+
+  /// `1–2` for consecutive ports, `3–4, 7–8` for two runs.
+  static String _portRuns(List<int> ports) {
+    final runs = <String>[];
+    var start = ports.first, end = ports.first;
+    for (final p in ports.skip(1)) {
+      if (p == end + 1) {
+        end = p;
+        continue;
+      }
+      runs.add(start == end ? '$start' : '$start–$end');
+      start = end = p;
+    }
+    runs.add(start == end ? '$start' : '$start–$end');
+    return runs.join(', ');
+  }
 
   @override
   Widget build(BuildContext context) {
-    final ports = device.ports;
+    final ports = this.ports ?? device.ports;
     final t = tBoard;
     final portText = ports.length == 1
         ? t.devicePort(ports.first, device.portName(ports.first))
         : t.devicePorts(
-            ports.join('–'),
+            _portRuns(ports),
             [for (final p in ports) device.portRole(p)].join(', '),
           );
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: stretch ? MainAxisSize.max : MainAxisSize.min,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(device.name.toUpperCase(), style: Glass.panelTitle),
+            const SizedBox(width: 16),
+            const Spacer(),
+            RoleLabel(role: role),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(
+          portText,
+          style: const TextStyle(fontSize: 11, color: Glass.dim),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 10),
+        stretch ? Expanded(child: child) : child,
+      ],
+    );
     return GlassPanel(
       role: role,
       color: Glass.sunken,
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-      child: IntrinsicWidth(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(device.name.toUpperCase(), style: Glass.panelTitle),
-                const SizedBox(width: 16),
-                const Spacer(),
-                RoleLabel(role: role),
-              ],
-            ),
-            const SizedBox(height: 2),
-            Text(
-              portText,
-              style: const TextStyle(fontSize: 11, color: Glass.dim),
-            ),
-            const SizedBox(height: 10),
-            child,
-          ],
-        ),
-      ),
+      child: stretch ? content : IntrinsicWidth(child: content),
     );
   }
 }
@@ -453,82 +529,264 @@ class _GlyphPainter extends CustomPainter {
 
 // ----------------------------------------------------------- LED matrix
 
+/// The 16x16 LEDs, the bytes behind them, and which byte is next.
+///
+/// With [fill], the grid grows to the space the card is given, never
+/// below [minGrid]; otherwise it keeps [fixedGrid].
 class _MatrixView extends StatelessWidget {
   final LedMatrix matrix;
 
-  const _MatrixView({required this.matrix});
+  /// Whether the program draws through the 16x16 interface; otherwise the
+  /// 8x8 one, with a 2x2 block of LEDs per pixel.
+  final bool video;
 
-  static const double _led = 13;
-  static const double _gap = 4;
+  final bool fill;
+
+  const _MatrixView({
+    required this.matrix,
+    required this.video,
+    required this.fill,
+  });
+
+  /// Side of the grid when it does not fill: 16 LEDs at 14 px.
+  static const double fixedGrid = 224;
+
+  /// Smallest grid when it fills: 16 LEDs at 8 px.
+  static const double minGrid = 128;
 
   @override
   Widget build(BuildContext context) {
-    final selected = matrix.selectedRow;
-    return Semantics(
-      label: tBoard.matrixSemantics(matrix.rows.map(Glass.hex2).join(' ')),
+    final t = tBoard;
+    final bytes = video ? matrix.video : matrix.rows;
+    final screen = Semantics(
+      label: t.matrixSemantics(bytes.map(Glass.hex2).join(' ')),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(6, 8, 8, 8),
+        padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           color: const Color(0xFF0A0606),
           borderRadius: BorderRadius.circular(6),
           border: Border.all(color: const Color(0xFF3A1A1A)),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (int r = 0; r < LedMatrix.size; r++)
-              Padding(
-                padding: EdgeInsets.only(top: r == 0 ? 0 : _gap),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: 14,
-                      child: Text(
-                        r == selected ? '►' : '',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          height: 1,
-                          color: Glass.bus,
-                        ),
-                      ),
-                    ),
-                    for (int c = 0; c < LedMatrix.size; c++)
-                      Container(
-                        width: _led,
-                        height: _led,
-                        margin: EdgeInsets.only(left: c == 0 ? 0 : _gap),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: matrix.isLit(r, c)
-                              ? Glass.led
-                              : const Color(0xFF261515),
-                          boxShadow: matrix.isLit(r, c)
-                              ? [
-                                  BoxShadow(
-                                    color: Glass.led.withValues(alpha: 0.6),
-                                    blurRadius: 6,
-                                  ),
-                                ]
-                              : null,
-                        ),
-                      ),
-                    const SizedBox(width: 10),
-                    Text(
-                      Glass.hex2(matrix.rows[r]),
-                      style: Glass.code.copyWith(
-                        fontSize: 11,
-                        height: 1,
-                        color: r == selected ? Glass.bus : Glass.dim,
-                      ),
-                    ),
-                  ],
+        child: fill
+            ? _AtLeast(
+                height: minGrid,
+                child: CustomPaint(
+                  painter: _MatrixPainter(matrix, video),
+                  child: const SizedBox.expand(),
+                ),
+              )
+            : CustomPaint(
+                painter: _MatrixPainter(matrix, video),
+                size: Size(
+                  fixedGrid + _MatrixPainter.sideWidth(video, fixedGrid / 16),
+                  fixedGrid,
                 ),
               ),
-          ],
-        ),
       ),
     );
+    final status = Text(
+      video
+          ? t.matrixVideo(Glass.hex2(matrix.selectedByte))
+          : t.matrixScaled,
+      style: Glass.code.copyWith(fontSize: 11, color: Glass.muted),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
+      children: [
+        fill ? Expanded(child: screen) : screen,
+        const SizedBox(height: 6),
+        status,
+      ],
+    );
+  }
+}
+
+/// At least [height] tall, and says so when asked for its intrinsic
+/// height, which [ConstrainedBox] does not: a column measured with
+/// [IntrinsicHeight] then keeps room for it.
+class _AtLeast extends SingleChildRenderObjectWidget {
+  final double height;
+
+  const _AtLeast({required this.height, super.child});
+
+  @override
+  _RenderAtLeast createRenderObject(BuildContext context) =>
+      _RenderAtLeast(height);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderAtLeast box) =>
+      box.height = height;
+}
+
+class _RenderAtLeast extends RenderConstrainedBox {
+  _RenderAtLeast(double height)
+    : super(additionalConstraints: BoxConstraints(minHeight: height));
+
+  set height(double value) =>
+      additionalConstraints = BoxConstraints(minHeight: value);
+
+  @override
+  double computeMinIntrinsicHeight(double width) => math.max(
+    additionalConstraints.minHeight,
+    super.computeMinIntrinsicHeight(width),
+  );
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => math.max(
+    additionalConstraints.minHeight,
+    super.computeMaxIntrinsicHeight(width),
+  );
+}
+
+/// Paints the LEDs as large as fit, the arrow at the next row, and the
+/// bytes of each row on the right.
+class _MatrixPainter extends CustomPainter {
+  final LedMatrix matrix;
+  final bool video;
+
+  _MatrixPainter(this.matrix, this.video)
+    : _rows = matrix.rows,
+      _video = matrix.video,
+      _row = matrix.selectedRow,
+      _byte = matrix.selectedByte;
+
+  // What was painted, to know when to paint again: the device itself
+  // changes in place.
+  final List<int> _rows;
+  final List<int> _video;
+  final int _row;
+  final int _byte;
+
+  static const int _n = LedMatrix.ledSize;
+  static const double _arrow = 12;
+
+  /// Width beside the grid: the arrow and the bytes, for LEDs [pitch] px
+  /// apart.
+  static double sideWidth(bool video, double pitch) =>
+      _arrow + 8 + _labelFont(pitch) * (video ? 5 : 2) * 0.62;
+
+  static double _labelFont(double pitch) => (pitch * 0.8).clamp(8.0, 11.0);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // The grid is square: as wide as the bytes beside it leave, as tall as
+    // the card.
+    var pitch = size.height / _n;
+    final widthLeft = size.width - sideWidth(video, pitch);
+    if (widthLeft < size.height) pitch = widthLeft / _n;
+    final grid = pitch * _n;
+    final top = (size.height - grid) / 2;
+    // Arrow, grid and bytes, centred across the card.
+    final shift = (size.width - grid - sideWidth(video, pitch)) / 2;
+    canvas.save();
+    canvas.translate(math.max(0, shift), 0);
+    const left = _arrow;
+    final radius = pitch * 0.39;
+
+    final off = Paint()..color = const Color(0xFF261515);
+    final on = Paint()..color = Glass.led;
+    final glow = Paint()
+      ..color = Glass.led.withValues(alpha: 0.55)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, pitch * 0.3);
+    for (int r = 0; r < _n; r++) {
+      for (int c = 0; c < _n; c++) {
+        final centre = Offset(
+          left + (c + 0.5) * pitch,
+          top + (r + 0.5) * pitch,
+        );
+        if (matrix.isLedLit(r, c)) {
+          canvas.drawCircle(centre, radius * 1.15, glow);
+          canvas.drawCircle(centre, radius, on);
+        } else {
+          canvas.drawCircle(centre, radius, off);
+        }
+      }
+    }
+
+    // The next row: the 8x8 row (two LED rows) or the 16x16 byte's row.
+    final font = _labelFont(pitch);
+    final next = video ? _byte >> 1 : _row;
+    final span = video ? 1 : 2;
+    _text(
+      canvas,
+      '►',
+      Offset(0, top + (next + span / 2) * pitch),
+      font,
+      Glass.bus,
+    );
+
+    // The bytes: two per LED row, or one per pair of rows.
+    final x = left + grid + 8;
+    if (video) {
+      for (int r = 0; r < _n; r++) {
+        for (int half = 0; half < 2; half++) {
+          final i = r * 2 + half;
+          _text(
+            canvas,
+            _hex(_video[i]),
+            Offset(x + half * font * 3 * 0.62, top + (r + 0.5) * pitch),
+            font,
+            i == _byte ? Glass.bus : Glass.dim,
+          );
+        }
+      }
+    } else {
+      for (int r = 0; r < LedMatrix.size; r++) {
+        _text(
+          canvas,
+          _hex(_rows[r]),
+          Offset(x, top + (r * 2 + 1) * pitch),
+          font,
+          r == _row ? Glass.bus : Glass.dim,
+        );
+      }
+    }
+    canvas.restore();
+  }
+
+  static String _hex(int v) =>
+      v.toRadixString(16).toUpperCase().padLeft(2, '0');
+
+  /// [text] with its left edge at [at].dx, centred on [at].dy.
+  static void _text(
+    Canvas canvas,
+    String text,
+    Offset at,
+    double size,
+    Color color,
+  ) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          fontFamily: Glass.mono,
+          fontSize: size,
+          height: 1,
+          color: color,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    painter.paint(canvas, Offset(at.dx, at.dy - painter.height / 2));
+    painter.dispose();
+  }
+
+  @override
+  bool shouldRepaint(_MatrixPainter old) =>
+      old.video != video ||
+      old._row != _row ||
+      old._byte != _byte ||
+      !_same(old._rows, _rows) ||
+      !_same(old._video, _video);
+
+  static bool _same(List<int> a, List<int> b) {
+    for (int i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 }
 
@@ -600,52 +858,58 @@ class _BuzzerView extends StatelessWidget {
     final t = tBoard;
     final note = buzzer.note;
     final on = note != 0;
+    // Icon and mute button on one line, the note under them: narrow
+    // enough to sit beside the keypad.
     return ValueListenableBuilder<bool>(
       valueListenable: BuzzerSound.muted,
-      builder: (context, muted, _) => Row(
+      builder: (context, muted, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            muted
-                ? FluentIcons.speaker_mute_24_regular
-                : on
-                ? FluentIcons.speaker_2_24_filled
-                : FluentIcons.speaker_0_24_regular,
-            size: 28,
-            color: on ? Glass.bus : Glass.dim,
+          Row(
+            children: [
+              Icon(
+                muted
+                    ? FluentIcons.speaker_mute_24_regular
+                    : on
+                    ? FluentIcons.speaker_2_24_filled
+                    : FluentIcons.speaker_0_24_regular,
+                size: 28,
+                color: on ? Glass.bus : Glass.dim,
+              ),
+              const Spacer(),
+              if (Tone.audible)
+                GlassButton(
+                  icon: muted
+                      ? FluentIcons.speaker_mute_24_regular
+                      : FluentIcons.speaker_2_24_regular,
+                  height: 32,
+                  tooltip: muted ? t.buzzerUnmute : t.buzzerMute,
+                  onPressed: () => BuzzerSound.muted.value = !muted,
+                ),
+            ],
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  on ? Buzzer.noteName(note) : t.buzzerSilent,
-                  style: Glass.code.copyWith(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: on ? Glass.bus : Glass.muted,
-                  ),
-                ),
-                Text(
-                  on
-                      ? '$note · ${Buzzer.frequency(note).toStringAsFixed(1)} Hz'
-                      : Tone.audible
-                      ? '0'
-                      : t.buzzerWebOnly,
-                  style: Glass.code.copyWith(fontSize: 11, color: Glass.muted),
-                ),
-              ],
+          const SizedBox(height: 6),
+          Text(
+            on ? Buzzer.noteName(note) : t.buzzerSilent,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Glass.code.copyWith(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: on ? Glass.bus : Glass.muted,
             ),
           ),
-          if (Tone.audible)
-            GlassButton(
-              icon: muted
-                  ? FluentIcons.speaker_mute_24_regular
-                  : FluentIcons.speaker_2_24_regular,
-              height: 32,
-              tooltip: muted ? t.buzzerUnmute : t.buzzerMute,
-              onPressed: () => BuzzerSound.muted.value = !muted,
-            ),
+          Text(
+            on
+                ? '$note · ${Buzzer.frequency(note).toStringAsFixed(1)} Hz'
+                : Tone.audible
+                ? '0'
+                : t.buzzerWebOnly,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Glass.code.copyWith(fontSize: 11, color: Glass.muted),
+          ),
         ],
       ),
     );

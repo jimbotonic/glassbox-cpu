@@ -337,12 +337,16 @@ const List<ManualChapter> manualEn = [
           'LCD, characters',
           'One character at the cursor; the cursor moves right.',
         ],
-        ['3', 'LED matrix, row', 'Selects the row (0-7) for the next byte.'],
+        [
+          '3',
+          'LED matrix, row',
+          'Selects the 8 × 8 row (0-7) for the next byte.',
+        ],
         [
           '4',
           'LED matrix, pixels',
-          "The row's 8 LEDs, bit 7 on the left. The next row is selected "
-              'after it.',
+          "The row's 8 pixels, bit 7 on the left; each pixel lights 2 × 2 "
+              'LEDs. The next row is selected after it.',
         ],
         [
           '5',
@@ -356,6 +360,16 @@ const List<ManualChapter> manualEn = [
           'A note, until the next one: 0 is silent, 60 is middle C (C4), 69 '
               'the A at 440 Hz; one step is a semitone. Heard in the web '
               'version.',
+        ],
+        [
+          '7',
+          'LED matrix, address',
+          'Selects the byte (0-31) for the next pixel byte.',
+        ],
+        [
+          '8',
+          'LED matrix, 16 × 16',
+          '8 LEDs, bit 7 on the left. The next byte is selected after it.',
         ],
       ],
     ),
@@ -376,6 +390,22 @@ const List<ManualChapter> manualEn = [
       '        OUT 2         ; show it\n'
       '        JMP wait\n'
       'zero:   .db 0',
+    ),
+    ManualText(
+      'The LED matrix has 16 × 16 LEDs and two ways in. Ports 3 and 4 draw '
+      '8 × 8 pixels, a row at a time, each pixel lighting a square of 2 × 2 '
+      'LEDs. Ports 7 and 8 reach every LED: the matrix is then 32 bytes of '
+      'video memory, two per row, left half first. The LED at row r, '
+      'column c is in byte (16r + c) / 8, at bit 7 − c % 8: three `SHR` give '
+      'the byte. `IN 8` reads the selected byte back.',
+    ),
+    ManualCode(
+      '; Light the LED at row 5, column 9\n'
+      '        LDI 11        ; (5*16+9)/8\n'
+      '        OUT 7         ; select byte 11\n'
+      '        LDI 0x40      ; bit 7-9%8 = 6\n'
+      '        OUT 8\n'
+      '        HLT',
     ),
     ManualHeading('Real hardware'),
     ManualText(

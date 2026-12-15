@@ -225,10 +225,10 @@ class _En implements EditorStrings {
           'count on the display and a dot on the matrix both move. This '
           'is how an operating system multitasks.',
     BuiltinProgramId.snake =>
-      'Needs interrupts. Run at 1 kHz. Steer with 2 4 6 8, eat the '
-          'dots and grow, but don\'t bite yourself. The timer sets the '
-          'pace; the LED matrix is the game\'s memory, read back with IN '
-          '4.',
+      'Needs interrupts. Run at 1 kHz. Steer with 2 4 6 8 on the 16x16 '
+          'matrix, eat the dots and grow to 32, but don\'t bite yourself. '
+          'The timer sets the pace; the matrix is the game\'s memory, 32 '
+          'bytes read back with IN 8.',
     BuiltinProgramId.dsky =>
       'Needs interrupts. Run at 1 kHz. Talk to the computer like the '
           'Apollo crews: A = VERB, B = NOUN, two digits each, # = ENTR, * '
@@ -546,10 +546,10 @@ class _Fr implements EditorStrings {
           'l’afficheur et le point sur la matrice avancent ensemble, '
           'comme dans un système d’exploitation.',
     BuiltinProgramId.snake =>
-      'Avec interruptions. À 1 kHz. Dirigez avec 2 4 6 8, mangez les '
-          'points et grandissez, sans vous mordre. La minuterie donne le '
-          'rythme\u202F; la matrice de LED est la mémoire du jeu, relue '
-          'avec IN 4.',
+      'Avec interruptions. À 1 kHz. Dirigez avec 2 4 6 8 sur la matrice '
+          '16x16, mangez les points et grandissez jusqu’à 32, sans vous '
+          'mordre. La minuterie donne le rythme\u202F; la matrice est la '
+          'mémoire du jeu, 32 octets relus avec IN 8.',
     BuiltinProgramId.dsky =>
       'Avec interruptions. À 1 kHz. Parlez à l’ordinateur comme les '
           'équipages d’Apollo\u202F: A = VERB, B = NOUN, deux chiffres '
@@ -879,9 +879,10 @@ class _De implements EditorStrings {
           'und A. Die Zahl auf der Anzeige und der Punkt auf der Matrix '
           'laufen gleichzeitig, wie in einem Betriebssystem.',
     BuiltinProgramId.snake =>
-      'Mit Interrupts. Bei 1 kHz. Mit 2 4 6 8 lenken, Punkte fressen '
-          'und wachsen, ohne sich zu beißen. Der Timer gibt den Takt vor; '
-          'die LED-Matrix ist der Speicher des Spiels, gelesen mit IN 4.',
+      'Mit Interrupts. Bei 1 kHz. Mit 2 4 6 8 auf der 16x16-Matrix '
+          'lenken, Punkte fressen und bis 32 wachsen, ohne sich zu beißen. '
+          'Der Timer gibt den Takt vor; die Matrix ist der Speicher des '
+          'Spiels, 32 Bytes, gelesen mit IN 8.',
     BuiltinProgramId.dsky =>
       'Mit Interrupts. Bei 1 kHz. Sprich mit dem Computer wie die '
           'Apollo-Crews: A = VERB, B = NOUN, je zwei Ziffern, # = ENTR, * '

@@ -1888,14 +1888,19 @@ zero:   .db 0''',
 ; up, left, right, down. Eat the
 ; dots, don't bite yourself!
 ; Score on the display.
-.equ ROW 3
-.equ DATA 4
+;
+; The 16x16 matrix is 32 bytes of
+; video memory: cell row*16+col is
+; in byte cell/8 (port ADDR), at
+; bit 7-col%8 (port PIXELS).
+.equ ADDR 7
+.equ PIXELS 8
 .equ KEYPAD 5
 .equ BUZZER 6
         JMP start     ; over the vector
 beat:   .db 0         ; 1: time to move
-pos:    .db 27        ; head: row*8+col
-d:      .db 1         ; step: +-1, +-8
+pos:    .db 119       ; head: row*16+col
+d:      .db 1         ; step: +-1, +-16
 food:   .db 0
 rnd:    .db 0
 qh:     .db 0         ; queue: head in
@@ -1903,10 +1908,8 @@ qt:     .db 0         ; tail out
 tp:     .db 0
 m:      .db 0         ; column's bit
 score:  .db 0
-zero:   .db 0
 seven:  .db 7
-m15:    .db 15
-m63:    .db 63
+mq:     .db 31        ; queue size - 1
         .org 0x10     ; timer handler
 tick:   PUSH          ; just note it:
         LDI 1         ; the main loop
@@ -1918,31 +1921,30 @@ tick:   PUSH          ; just note it:
 
 start:  CALL grow     ; draw the head
         CALL place    ; and a dot
-        EI
+        EI            ; (again after a
+                      ; dot: no harm)
 rest:   LDI 100       ; pause, then
         STT           ; the next beat
 wait:   LDA rnd       ; stir the dice
         ADI 1
         STA rnd
-        IN  KEYPAD    ; '2'-'8' ->
-        SBI '2'       ; 0-6 in the
-        CMP seven     ; table dirs
+        IN  KEYPAD    ; '2'-'8' -> 0-6
+        SBI '2'
+        CMP seven
         JNC nokey
+        SHR           ; 0-3 in dirs;
+        JC  nokey     ; odd: no key
         ADI dirs
         CALL at
-        CMP zero      ; odd key?
-        JZ  nokey
         STA d
-nokey:  LDA beat
-        CMP zero
-        JZ  wait
-        LDI 0
-        STA beat
+nokey:  LDA beat      ; 0: borrow,
+        SBI 1         ; keep waiting
+        JC  wait
+        STA beat      ; 1 -> 0
         OUT BUZZER    ; beep over
-        LDA pos       ; one step
-        ADD d
-        AND m63
-        STA pos
+        LDA pos       ; one step: the
+        ADD d         ; 8-bit sum wraps
+        STA pos       ; round the board
         CMP food
         JZ  eat
         ; not eating: tail out
@@ -1951,10 +1953,10 @@ nokey:  LDA beat
         CALL at       ; tail's cell
         CALL pix
         XOR m         ; light off
-        OUT DATA
+        OUT PIXELS
         LDA qt
         ADI 1
-        AND m15
+        AND mq
         STA qt
         LDA pos       ; head on me?
         CALL pix
@@ -1968,9 +1970,7 @@ eat:    LDA score
         OUT           ; on the display
         LDI 84        ; beep (C6)
         OUT BUZZER
-        CALL grow
-        CALL place
-        JMP rest
+        JMP start     ; grow, a new dot
 crash:  LDI 36        ; low C: lost
         JMP end
 won:    LDI 96        ; high C: won
@@ -1980,8 +1980,7 @@ end:    OUT BUZZER
 ; Lights the head and queues it.
 grow:   LDA pos
         CALL pix
-        OR  m
-        OUT DATA
+        CALL lit
         LDA qh
         ADI q
         CALL at       ; B: its slot
@@ -1989,41 +1988,42 @@ grow:   LDA pos
         STA [B]
         LDA qh
         ADI 1
-        AND m15
+        AND mq
         STA qh
-        CMP qt        ; 16 long: won
+        CMP qt        ; 32 long: won
         JZ  won
         RET
 
 ; A new dot on a dark cell.
 place:  LDA rnd
-again:  AND m63
-        STA food
+again:  STA food
         CALL pix
         AND m
         JZ  pfree
         LDA food      ; lit: next try
         ADI 5
         JMP again
-pfree:  IN  DATA
-        OR  m
-        OUT DATA
+pfree:  IN  PIXELS
+; Lights bit m in byte A, written
+; back to the byte pix selected.
+lit:    OR  m
+        OUT PIXELS
         RET
 
-; Cell A (row*8+col): selects its
-; row, m = its column's bit, A =
-; the row's bits now.
+; Cell A (row*16+col): selects its
+; byte, m = its column's bit, A =
+; the byte's bits now.
 pix:    PUSH
         SHR
         SHR
         SHR
-        OUT ROW
+        OUT ADDR
         POP
         AND seven
         ADI bits
         CALL at
         STA m
-        IN  DATA
+        IN  PIXELS
         RET
 
 ; A = the byte at address A; B
@@ -2034,8 +2034,10 @@ at:     STA tp
         RET
 
 bits:   .db 128, 64, 32, 16, 8, 4, 2, 1
-dirs:   .db 248, 0, 255, 0, 1, 0, 8
+dirs:   .db 240, 255, 1, 16 ; 2 4 6 8
 q:      .db 0, 0, 0, 0, 0, 0, 0, 0
+        .db 0, 0, 0, 0, 0, 0, 0, 0
+        .db 0, 0, 0, 0, 0, 0, 0, 0
         .db 0, 0, 0, 0, 0, 0, 0, 0''',
     ),
     BuiltinProgram(
