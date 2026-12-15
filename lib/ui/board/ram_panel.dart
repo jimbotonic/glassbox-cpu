@@ -193,7 +193,7 @@ class _RamPanelState extends State<RamPanel> {
                     address: mode.hexAddress(a),
                     hex: Glass.hex2(value),
                     view: view,
-                    isOperand: !isData && decoded[a].startsWith('  ↳'),
+                    isOperand: !isData && decoded[a].startsWith('  └'),
                     isData: isData,
                     symbol: _symbol(a, assembly),
                     markers: markers,

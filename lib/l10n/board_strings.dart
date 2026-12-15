@@ -54,7 +54,7 @@ abstract class BoardStrings {
   String busWho(String source, List<String> readers); // 'RAM drives · A reads'
 
   String get flagsLatchedWire; // 'FI · flags latched from the ALU'
-  String get flagsInWire; // 'FI · flags in, from the ALU result'
+  String get flagsInWire; // 'FI · flags ← ALU result'
   String get carry; // 'carry'
   String get zero; // 'zero'
   String get kept; // 'kept'
@@ -69,8 +69,8 @@ abstract class BoardStrings {
   String get newestFirst; // 'newest first'
 
   // --------------------------------------------------------- role labels
-  String get drivesBus; // 'DRIVES BUS ▸'
-  String get readsBus; // '◂ READS BUS'
+  String get drivesBus; // 'DRIVES BUS ►'
+  String get readsBus; // '◄ READS BUS'
   String get counts; // 'COUNTS'
   String get close; // 'Close'
 
@@ -201,10 +201,10 @@ class _En implements BoardStrings {
   @override
   String get irqNone => '→ no request';
   @override
-  String irqBlocked(String source) => '◂ $source · waits for I = 1';
+  String irqBlocked(String source) => '◄ $source · waits for I = 1';
   @override
   String irqPending(String source, String vector) =>
-      '◂ $source · INT next → $vector';
+      '◄ $source · INT next → $vector';
   @override
   String irqRunning(String source, int step, int of) =>
       'INT ($source) · step $step/$of';
@@ -292,7 +292,7 @@ class _En implements BoardStrings {
   @override
   String get flagsLatchedWire => 'FI · flags latched from the ALU';
   @override
-  String get flagsInWire => 'FI · flags in, from the ALU result';
+  String get flagsInWire => 'FI · flags ← ALU result';
   @override
   String get carry => 'carry';
   @override
@@ -317,9 +317,9 @@ class _En implements BoardStrings {
   String get newestFirst => 'newest first';
 
   @override
-  String get drivesBus => 'DRIVES BUS ▸';
+  String get drivesBus => 'DRIVES BUS ►';
   @override
-  String get readsBus => '◂ READS BUS';
+  String get readsBus => '◄ READS BUS';
   @override
   String get counts => 'COUNTS';
   @override
@@ -587,10 +587,10 @@ class _Fr implements BoardStrings {
   @override
   String get irqNone => '→ aucune requête';
   @override
-  String irqBlocked(String source) => '◂ $source · attend I = 1';
+  String irqBlocked(String source) => '◄ $source · attend I = 1';
   @override
   String irqPending(String source, String vector) =>
-      '◂ $source · INT ensuite → $vector';
+      '◄ $source · INT ensuite → $vector';
   @override
   String irqRunning(String source, int step, int of) =>
       'INT ($source) · étape $step/$of';
@@ -676,9 +676,9 @@ class _Fr implements BoardStrings {
       '$source pilote'
       '${readers.isEmpty ? '' : ' · ${readers.join(', ')} ${readers.length == 1 ? 'lit' : 'lisent'}'}';
   @override
-  String get flagsLatchedWire => 'FI · indicateurs verrouillés depuis l’UAL';
+  String get flagsLatchedWire => 'FI · verrouillés depuis l’UAL';
   @override
-  String get flagsInWire => 'FI · indicateurs ← résultat de l’UAL';
+  String get flagsInWire => 'FI · indicateurs ← UAL';
   @override
   String get carry => 'retenue';
   @override
@@ -703,9 +703,9 @@ class _Fr implements BoardStrings {
   String get newestFirst => 'plus récente d’abord';
 
   @override
-  String get drivesBus => 'PILOTE LE BUS ▸';
+  String get drivesBus => 'PILOTE LE BUS ►';
   @override
-  String get readsBus => '◂ LIT LE BUS';
+  String get readsBus => '◄ LIT LE BUS';
   @override
   String get counts => 'COMPTE';
   @override
@@ -982,10 +982,10 @@ class _De implements BoardStrings {
   @override
   String get irqNone => '→ keine Anforderung';
   @override
-  String irqBlocked(String source) => '◂ $source · wartet auf I = 1';
+  String irqBlocked(String source) => '◄ $source · wartet auf I = 1';
   @override
   String irqPending(String source, String vector) =>
-      '◂ $source · als Nächstes INT → $vector';
+      '◄ $source · als Nächstes INT → $vector';
   @override
   String irqRunning(String source, int step, int of) =>
       'INT ($source) · Schritt $step/$of';
@@ -1070,9 +1070,9 @@ class _De implements BoardStrings {
       '$source treibt'
       '${readers.isEmpty ? '' : ' · ${readers.join(', ')} ${readers.length == 1 ? 'liest' : 'lesen'}'}';
   @override
-  String get flagsLatchedWire => 'FI · Flags aus der ALU übernommen';
+  String get flagsLatchedWire => 'FI · von der ALU übernommen';
   @override
-  String get flagsInWire => 'FI · Flags ein, aus dem ALU-Ergebnis';
+  String get flagsInWire => 'FI · Flags ← ALU-Ergebnis';
   @override
   String get carry => 'Übertrag';
   @override
@@ -1097,9 +1097,9 @@ class _De implements BoardStrings {
   String get newestFirst => 'neueste zuerst';
 
   @override
-  String get drivesBus => 'TREIBT BUS ▸';
+  String get drivesBus => 'TREIBT BUS ►';
   @override
-  String get readsBus => '◂ LIEST BUS';
+  String get readsBus => '◄ LIEST BUS';
   @override
   String get counts => 'ZÄHLT';
   @override

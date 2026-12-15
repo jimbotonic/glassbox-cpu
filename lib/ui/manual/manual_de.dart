@@ -127,7 +127,7 @@ const List<ManualChapter> manualDe = [
       ['Steuerung', 'Was sie tut'],
       [
         [
-          'Schritt zurück (◂)',
+          'Schritt zurück (◄)',
           'Macht den letzten Schritt rückgängig, bis zu 2000 Schritte '
               'zurück. Auch die Geräte werden wiederhergestellt.',
         ],

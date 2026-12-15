@@ -139,9 +139,9 @@ void main() {
       );
       expect(lines, [
         'LDI #7',
-        '  ↳ operand',
+        '  └ operand',
         'LDA 0x20',
-        '  ↳ operand',
+        '  └ operand',
         'LDA [B]',
         'HLT',
       ]);

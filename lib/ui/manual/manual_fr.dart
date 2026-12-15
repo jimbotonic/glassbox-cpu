@@ -127,7 +127,7 @@ const List<ManualChapter> manualFr = [
       ['Commande', 'Ce qu’elle fait'],
       [
         [
-          'Pas en arrière (◂)',
+          'Pas en arrière (◄)',
           'Annule le dernier pas, jusqu’à 2000 pas en arrière. Les '
               'périphériques sont aussi remis dans leur état.',
         ],

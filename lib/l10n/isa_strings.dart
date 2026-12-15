@@ -112,7 +112,7 @@ abstract class IsaStrings {
   String get syntaxNote;
 
   /// RAM panel line for the operand byte after an Extended opcode.
-  String get operandRow; // '  ↳ operand'
+  String get operandRow; // '  └ operand'
 }
 
 /// The current language's instruction set text.
@@ -476,7 +476,7 @@ class _En implements IsaStrings {
       'first byte. Names are not case-sensitive.';
 
   @override
-  String get operandRow => '  ↳ operand';
+  String get operandRow => '  └ operand';
 }
 
 class _Fr implements IsaStrings {
@@ -837,7 +837,7 @@ class _Fr implements IsaStrings {
       'et le premier octet de chaque ligne. Les noms ignorent la casse.';
 
   @override
-  String get operandRow => '  ↳ opérande';
+  String get operandRow => '  └ opérande';
 }
 
 class _De implements IsaStrings {
@@ -1198,5 +1198,5 @@ class _De implements IsaStrings {
       'jeder Zeile. Bei Namen zählt Groß-/Kleinschreibung nicht.';
 
   @override
-  String get operandRow => '  ↳ Operand';
+  String get operandRow => '  └ Operand';
 }

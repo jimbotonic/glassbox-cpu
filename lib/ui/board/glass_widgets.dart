@@ -56,7 +56,7 @@ class GlassPanel extends StatelessWidget {
   }
 }
 
-/// `DRIVES BUS ▸` / `◂ READS BUS` / `+1`, or [idle] text when idle.
+/// `DRIVES BUS ►` / `◄ READS BUS` / `+1`, or [idle] text when idle.
 class RoleLabel extends StatelessWidget {
   final BusRole role;
   final String idle;

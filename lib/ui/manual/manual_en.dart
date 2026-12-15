@@ -119,7 +119,7 @@ const List<ManualChapter> manualEn = [
       ['Control', 'What it does'],
       [
         [
-          'Step back (◂)',
+          'Step back (◄)',
           'Undoes the last step, up to 2000 steps back. Devices are '
               'restored too.',
         ],

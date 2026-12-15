@@ -103,12 +103,12 @@ void main() {
     L10n.debugSet(Lang.fr);
     expect(
       Disassembler.sweep([0x19, 5, 0x0F], mode: extended)[1],
-      '  ↳ opérande',
+      '  └ opérande',
     );
     L10n.debugSet(Lang.de);
     expect(
       Disassembler.sweep([0x19, 5, 0x0F], mode: extended)[1],
-      '  ↳ Operand',
+      '  └ Operand',
     );
   });
 }

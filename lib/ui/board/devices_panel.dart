@@ -474,7 +474,7 @@ class _MatrixView extends StatelessWidget {
                     SizedBox(
                       width: 14,
                       child: Text(
-                        r == selected ? '▸' : '',
+                        r == selected ? '►' : '',
                         style: const TextStyle(
                           fontSize: 11,
                           height: 1,
