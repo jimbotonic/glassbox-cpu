@@ -120,6 +120,9 @@ abstract class BoardStrings {
   String matrixSemantics(String rows); // 'LED matrix rows: …'
   String keyTooltip(String key, String hex); // 'Press 1: IN reads 0x31'
   String get noKey; // 'no key waiting · IN reads 0'
+  String moreKeys(int count); // '+2 queued'
+  String get keypadTyping; // 'typing goes to the keypad'
+  String arrowKeys(String keys); // 'arrow keys = 2 4 6 8'
   String keyWaiting(String key, String hex);
 
   // ------------------------------------------------- device and port names
@@ -446,6 +449,12 @@ class _En implements BoardStrings {
   String keyTooltip(String key, String hex) => 'Press $key: IN reads $hex';
   @override
   String get noKey => 'no key waiting · IN reads 0';
+  @override
+  String moreKeys(int count) => '+$count queued';
+  @override
+  String get keypadTyping => 'typing goes to the keypad';
+  @override
+  String arrowKeys(String keys) => 'arrow keys = $keys';
   @override
   String keyWaiting(String key, String hex) =>
       "waiting: '$key' · IN reads $hex";
@@ -886,6 +895,12 @@ class _Fr implements BoardStrings {
   String keyTooltip(String key, String hex) => 'Appuyer sur $key : IN lit $hex';
   @override
   String get noKey => 'aucune touche en attente · IN lit 0';
+  @override
+  String moreKeys(int count) => '+$count en file';
+  @override
+  String get keypadTyping => 'la frappe va au clavier';
+  @override
+  String arrowKeys(String keys) => 'flèches = $keys';
   @override
   String keyWaiting(String key, String hex) =>
       "en attente : '$key' · IN lit $hex";
@@ -1329,6 +1344,12 @@ class _De implements BoardStrings {
   String keyTooltip(String key, String hex) => '$key drücken: IN liest $hex';
   @override
   String get noKey => 'keine Taste wartet · IN liest 0';
+  @override
+  String moreKeys(int count) => '+$count warten';
+  @override
+  String get keypadTyping => 'Tippen geht ans Tastenfeld';
+  @override
+  String arrowKeys(String keys) => 'Pfeiltasten = $keys';
   @override
   String keyWaiting(String key, String hex) => "wartet: '$key' · IN liest $hex";
 

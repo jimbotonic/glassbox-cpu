@@ -308,7 +308,7 @@ class _En implements IsaStrings {
       'Selects the port (RO|PI|CE), then the device drives the bus '
           'into A (DO|AI). Sets no flags: test the value with CMP. '
           'A port with nothing connected reads 0.',
-      'A = last key pressed, or 0',
+      'A = next key waiting, or 0',
     ),
     IsaCard.stt => const IsaEntry(
       'Start the timer: load it from A.',
@@ -443,7 +443,10 @@ class _En implements IsaStrings {
       'Selects the 8x8 row (0-7) the next data byte lights; a pixel is '
           '2x2 LEDs',
     ),
-    4 => ('LED matrix data', 'Bit 7 = left pixel; then the next row is selected'),
+    4 => (
+      'LED matrix data',
+      'Bit 7 = left pixel; then the next row is selected',
+    ),
     7 => (
       'LED matrix address',
       '16x16: selects byte 0-31; LED row*16+col is in byte (row*16+col)/8',
@@ -475,8 +478,8 @@ class _En implements IsaStrings {
     6 => ('Buzzer', 'A note until the next write: 0 silent, 60 = C4, 69 = A4'),
     _ => (
       'Keypad',
-      "ASCII of the last key pressed ('0'-'9', 'A'-'D', '*', '#'), once; "
-          '0 if none',
+      "ASCII of the oldest key not yet read ('0'-'9', 'A'-'D', '*', '#'); "
+          'up to 8 wait; 0 if none',
     ),
   };
   @override
@@ -694,7 +697,7 @@ class _Fr implements IsaStrings {
       'Sélectionne le port (RO|PI|CE), puis le périphérique pilote le bus '
           'vers A (DO|AI). Ne modifie aucun indicateur : tester la '
           "valeur avec CMP. Un port où rien n'est branché donne 0.",
-      'A = dernière touche pressée, ou 0',
+      'A = prochaine touche en attente, ou 0',
     ),
     IsaCard.stt => const IsaEntry(
       'Lancer la minuterie : la charger depuis A.',
@@ -878,8 +881,8 @@ class _Fr implements IsaStrings {
     ),
     _ => (
       'Clavier',
-      "ASCII de la dernière touche pressée ('0'-'9', 'A'-'D', '*', '#'), "
-          'une seule fois ; 0 sinon',
+      "ASCII de la plus ancienne touche non lue ('0'-'9', 'A'-'D', '*', "
+          "'#') ; jusqu’à 8 attendent ; 0 sinon",
     ),
   };
   @override
@@ -1102,7 +1105,7 @@ class _De implements IsaStrings {
       'Wählt den Port (RO|PI|CE), dann treibt das Gerät den Bus nach A '
           '(DO|AI). Setzt keine Flags: den Wert mit CMP prüfen. Ein Port '
           'ohne angeschlossenes Gerät liefert 0.',
-      'A = zuletzt gedrückte Taste, oder 0',
+      'A = nächste wartende Taste, oder 0',
     ),
     IsaCard.stt => const IsaEntry(
       'Den Timer starten: aus A laden.',
@@ -1283,8 +1286,8 @@ class _De implements IsaStrings {
     ),
     _ => (
       'Tastenfeld',
-      "ASCII der zuletzt gedrückten Taste ('0'-'9', 'A'-'D', '*', '#'), "
-          'einmalig; 0, wenn keine',
+      "ASCII der ältesten ungelesenen Taste ('0'-'9', 'A'-'D', '*', '#'); "
+          'bis zu 8 warten; 0, wenn keine',
     ),
   };
   @override

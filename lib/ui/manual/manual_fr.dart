@@ -182,6 +182,25 @@ const List<ManualChapter> manualFr = [
       'poser ou enlever un point d’arrêt. **Lancer** s’arrête avant cette '
       'instruction.',
     ),
+    ManualHeading('Vitesse de l’horloge'),
+    ManualText(
+      'Le curseur **Horloge** va de 0,25 Hz, pour suivre chaque étape, '
+      'jusqu’à 10 kHz. Les jeux et les programmes en temps réel sont '
+      'écrits pour une vitesse, car leur minuterie compte des cycles : '
+      'ouvrir le Serpent, le DSKY ou le Chronomètre règle l’horloge sur 1 kHz, '
+      'et les programmes du clavier sur 200 Hz. Dès 50 Hz, l’exécution '
+      'est trop rapide pour suivre chaque cycle : la carte se rafraîchit '
+      '3 fois par seconde, l’afficheur et les périphériques restent en '
+      'direct, et la bande **Dernière étape** le signale. Mettez en pause '
+      'ou avancez pas à pas pour revoir chaque cycle.',
+    ),
+    ManualText(
+      'Cliquez sur le clavier ou le DSKY, puis tapez sur votre '
+      'ordinateur : les touches vont à ce périphérique. Le Serpent accepte '
+      'aussi les flèches, indiquées sur ses touches 2, 4, 6 et 8. Les '
+      'touches tapées plus vite que le programme ne les lit attendent, '
+      'jusqu’à 8, et sont lues dans l’ordre.',
+    ),
   ]),
 
   ManualChapter('Écrire des programmes', [
@@ -394,8 +413,9 @@ const List<ManualChapter> manualFr = [
         [
           '5',
           'Clavier',
-          'Le code ASCII de la dernière touche pressée, lu une seule fois. '
-              '0 si aucune touche n’attend.',
+          'Le code ASCII de la plus ancienne touche non lue : jusqu’à 8 '
+              'appuis attendent, lus une fois chacun, dans l’ordre. 0 si aucune '
+              'touche n’attend.',
         ],
         [
           '6',
@@ -435,7 +455,7 @@ const List<ManualChapter> manualFr = [
         [
           '12',
           'DSKY, touches',
-          "`IN` : la dernière touche, lue une fois : `'0'`-`'9'`, "
+          "`IN` : la plus ancienne touche non lue (jusqu’à 8 attendent) : `'0'`-`'9'`, "
               "`'V'` VERB, `'N'` NOUN, `'E'` ENTR, `'R'` RSET, `'C'`, `'P'`, "
               "`'K'`, `'+'`, `'-'` ; 0 sinon. `OUT` : 1 allume COMP "
               'ACTY, 2 fait clignoter VERB et NOUN, 4 permet l’interruption '

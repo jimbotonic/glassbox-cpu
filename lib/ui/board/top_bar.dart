@@ -72,7 +72,7 @@ class TopBar extends StatelessWidget {
 
   /// Selectable clock speeds in Hz, on a 1-2-5 log scale.
   static const List<double> speeds = [
-    0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, //
+    0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, //
   ];
 
   /// Index into [speeds] closest to [hz], measured on a log scale.

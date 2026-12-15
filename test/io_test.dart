@@ -346,6 +346,22 @@ void main() {
       expect(k.read(5), 0);
     });
 
+    test('keypad queues up to 8 presses, read in order', () {
+      final k = Keypad(port: 5);
+      for (final key in '123456789'.split('')) {
+        k.press(key);
+      }
+      expect(k.queued.length, Keypad.queueSize, reason: 'the 9th is dropped');
+      final saved = k.save();
+      expect(String.fromCharCodes([for (int i = 0; i < 8; i++) k.read(5)]),
+          '12345678');
+      expect(k.read(5), 0);
+      k.restore(saved);
+      expect(k.pending, 0x31, reason: 'step-back brings the queue back');
+      k.reset();
+      expect(k.pending, isNull);
+    });
+
     test('ports cannot be shared', () {
       expect(
         () => IoPorts([Keypad(port: 1), LedMatrix(rowPort: 1, dataPort: 2)]),
@@ -408,6 +424,23 @@ void main() {
         d.press(key);
         expect(d.read(12), code.codeUnitAt(0));
       }
+    });
+
+    test('keys typed faster than read wait in order, up to 8', () {
+      final d = fresh();
+      for (final key in ['VERB', '1', '6', 'NOUN', '3', '6', 'ENTR', 'RSET']) {
+        d.press(key);
+      }
+      d.press('0');
+      expect(d.queued.length, Dsky.queueSize, reason: 'the 9th is dropped');
+      d.write(12, 4);
+      final saved = d.save();
+      expect(String.fromCharCodes([for (int i = 0; i < 8; i++) d.read(12)]),
+          'V16N36ER');
+      expect(d.interruptRequest, isFalse);
+      d.restore(saved);
+      expect(d.pending, 0x56);
+      expect(d.interruptRequest, isTrue);
     });
 
     test('step-back, reset and replay', () {

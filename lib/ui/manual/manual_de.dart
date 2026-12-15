@@ -181,6 +181,25 @@ const List<ManualChapter> manualDe = [
       'Haltepunkt zu setzen oder zu entfernen. **Start** hält vor diesem '
       'Befehl an.',
     ),
+    ManualHeading('Taktgeschwindigkeit'),
+    ManualText(
+      'Der **Takt**-Regler reicht von 0,25 Hz, um jedem Schritt zu '
+      'folgen, bis 10 kHz. Spiele und Echtzeitprogramme sind für eine '
+      'Geschwindigkeit geschrieben, denn ihr Timer zählt Takte: Snake, '
+      'der DSKY oder die Stoppuhr stellen den Takt beim Öffnen auf 1 kHz, '
+      'die Tastenfeld-Programme auf 200 Hz. Ab 50 Hz ist ein Lauf zu '
+      'schnell, um jedem Takt zu folgen: Die Platine wird 3-mal pro '
+      'Sekunde aktualisiert, Anzeige und Geräte laufen live, und der '
+      'Streifen **Letzter Schritt** sagt es. Pausieren oder schrittweise '
+      'ausführen, um jeden Takt wieder zu sehen.',
+    ),
+    ManualText(
+      'Tastenfeld oder DSKY anklicken, dann auf dem Computer tippen: Die '
+      'Tasten gehen an dieses Gerät. Snake nimmt auch die Pfeiltasten, '
+      'auf seinen Tasten 2, 4, 6 und 8 gezeigt. Tasten, die schneller '
+      'getippt werden, als das Programm sie liest, warten, bis zu 8, und '
+      'werden der Reihe nach gelesen.',
+    ),
   ]),
 
   ManualChapter('Programme schreiben', [
@@ -382,8 +401,9 @@ const List<ManualChapter> manualDe = [
         [
           '5',
           'Tastenfeld',
-          'Der ASCII-Code der zuletzt gedrückten Taste, nur einmal lesbar. '
-              '0, wenn keine Taste wartet.',
+          'Der ASCII-Code der ältesten ungelesenen Taste: bis zu 8 Tastendrücke '
+              'warten und werden je einmal, der Reihe nach, gelesen. 0, wenn '
+              'keine Taste wartet.',
         ],
         [
           '6',
@@ -423,7 +443,7 @@ const List<ManualChapter> manualDe = [
         [
           '12',
           'DSKY, Tasten',
-          "`IN`: die letzte Taste, einmal gelesen: `'0'`-`'9'`, `'V'` VERB, "
+          "`IN`: die älteste ungelesene Taste (bis zu 8 warten): `'0'`-`'9'`, `'V'` VERB, "
               "`'N'` NOUN, `'E'` ENTR, `'R'` RSET, `'C'`, `'P'`, `'K'`, "
               "`'+'`, `'-'`; 0 wenn keine. `OUT`: 1 schaltet COMP ACTY ein, 2 "
               'lässt VERB und NOUN blinken, 4 erlaubt den Tasten-Interrupt, '
