@@ -2,11 +2,9 @@
 
 Nov 10, 2026 · Jimmy
 
-> Exported from the Claude Docs version of this plan: <https://claude.ai/artifact/KwDNrCw8MGSGjxRdkveG3q>
-
 ## Context
 
-We fork [devmuaz/8bit-CPU-Simulator](https://github.com/devmuaz/8bit-CPU-Simulator) to make execution easy to follow and to run richer programs that drive a small external display. The review below is based on upstream commit `5752526` (19 Sep 2026); the code was read, not run.
+We fork [devmuaz/8bit-CPU-Simulator](https://github.com/devmuaz/8bit-CPU-Simulator) to make execution easy to follow and to run richer programs that drive a small external display. We started from upstream commit `5752526` (19 Sep 2026).
 
 The upstream app is a Flutter simulator of Ben Eater's 8-bit breadboard CPU: 16 bytes of RAM, registers A and B, 11 instructions, one 7-segment output.
 
@@ -15,24 +13,6 @@ Three goals for the fork:
 1. **Traceable execution** — a learner can follow every step and relate it to the source line.
 2. **A clearer interface** — every panel explains what it shows and why it matters.
 3. **Expressive programs** — enough memory, instructions and I/O to drive an LCD or LED matrix, simulated and real.
-
-## Findings
-
-Execution is hard to follow mainly because of the speed control and missing debugger features, not because the CPU itself is complex.
-
-| Area | Finding | Where |
-| --- | --- | --- |
-| Speed | The slider spans 0.5–100 Hz in 19 steps, so only 0.5, 5.7, 11.0, 16.2… Hz are selectable. Nothing between 0.5 and 5.7 Hz, and the 10 Hz default is not a step. | `lib/ui/modules/clock_module.dart` |
-| Speed | Each instruction takes 3–5 clock cycles; at 10 Hz the screen changes every 50 ms. | `lib/cpu_board.dart` `_runClock` |
-| Stepping | Step advances one clock cycle only. No step-instruction, run-to-cursor, breakpoints or step-back. | `lib/cpu_board.dart` |
-| Editor | The current source line is never highlighted, so RAM and registers cannot be tied back to code. | `lib/ui/editor/code_editor.dart` |
-| Reset | Reset clears RAM, so the program must be reassembled before every re-run. | `_onReset` in `lib/cpu_board.dart` |
-| Panels | The Bus panel shows 8 LEDs but not who drives the bus or who reads it, which is the whole point of each step. | `lib/ui/modules/bus_module.dart` |
-| Panels | Control Word and Control Unit panels show the same 16 signals twice. | `lib/cpu_layout.dart` |
-| Architecture | All CPU state and microcode sit in one 530-line widget, as an if/else chain per opcode. | `lib/cpu_board.dart` |
-| Tests | The test file contains only `void main() {}`. | `test/widget_test.dart` |
-| ISA | 16 bytes of RAM, 4-bit operands, two registers, no stack, no labels, one output port. | `lib/core/` |
-| Licence | The README says MIT, but there is no `LICENSE` file. | repo root |
 
 ## Roadmap
 

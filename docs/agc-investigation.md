@@ -72,7 +72,7 @@ The DSKY and 1202 programs need about 200 bytes each, and they need what the AGC
 
 ## Design: timer and interrupts in Extended mode
 
-This document is the reference. The design board *Design record — timer and interrupts* on the [UI redesign canvas](https://claude.ai/artifact/63TnfHEDAoNmPRp2oSzGfG) draws decisions D1–D13. D14–D24 are added here and still have to be drawn there.
+This document is the reference for the design: decisions D1–D32 are recorded below.
 
 ### Why interrupts fit the AGC programs
 
@@ -84,7 +84,7 @@ The AGC was built around interrupts:
 
 On an interrupt, the AGC hardware saved the return address (in ZRUPT), and the handler saved A and the other registers. That is the same split as the 6502 model below. Without interrupts, the GlassBox versions could only imitate the story.
 
-### Decisions already drawn on the canvas (D1–D13)
+### First decisions (D1–D13)
 
 | # | Decision |
 | --- | --- |
@@ -157,9 +157,9 @@ One datapath row is about 94 px (Classic → Extended adds one: I/O PORT). One m
 
 | # | Decision | Why |
 | --- | --- | --- |
-| D21 | **Panels keep their order.** Left: PC, MAR, RAM, Instruction, Stack pointer, TIMER. Right: A, B, ALU + FLAGS, OUTPUT REGISTER, I/O PORT. A switch or mode adds panels; it never reorders them. | Students find each register where they left it. Fixed on the canvas's interrupt board, where TIMER had moved above Stack pointer. |
+| D21 | **Panels keep their order.** Left: PC, MAR, RAM, Instruction, Stack pointer, TIMER. Right: A, B, ALU + FLAGS, OUTPUT REGISTER, I/O PORT. A switch or mode adds panels; it never reorders them. | Students find each register where they left it. |
 | D22 | **Both columns stay aligned**, row for row, in every mode. | Built (Dec 15). One grid (`lib/ui/board/row_grid.dart`) lays out both columns: a row is as tall as its tallest card. ALU and FLAGS are rows of their own, the FI wire in the gap between them, which widens to 20 px in both columns. In Classic the output register keeps its height, its foot level with the display's. The fit test checks the alignment in every language, size, view and mode. Before, two separate stacks were off by up to 16 px. |
-| D23 | **No separate INTERRUPT panel: its state goes in the FLAGS box.** Next to C, Z and I it shows the pending request with its source (◄ timer, ◄ keypad), the vector, and "INT T3 of 5" while the sequence runs. | Built (Dec 15). I is already a flag there, and this keeps 6 rows on each side: aligned columns with no extra height. The canvas draws a separate panel; to redraw if accepted. The I chip and the state share the box's existing status line, so it is no taller. |
+| D23 | **No separate INTERRUPT panel: its state goes in the FLAGS box.** Next to C, Z and I it shows the pending request with its source (◄ timer, ◄ keypad), the vector, and "INT T3 of 5" while the sequence runs. | Built (Dec 15). I is already a flag there, and this keeps 6 rows on each side: aligned columns with no extra height. The I chip and the state share the box's existing status line, so it is no taller. |
 | D24 | **The microcode table shows T6–T7 only when Interrupts is On.** | Built (Dec 15). Only `RTI` needs them. Without interrupts, the board stays exactly as tall as today. With eight rows, each row loses 1 px of padding, so Detailed view still shows whole at 1911 × 925 (it scrolled 11 px). |
 | D25 | **TIMER is row 6, under Stack pointer, in every Extended board**, interrupts on or off. | Built (Dec 15). Extended only adds rows at the bottom of a column, so the first five panels stay where students know them. An earlier draft moved TIMER up a row when interrupts were on: set aside, panels never move. |
 | D26 | **In Extended, the display heads the I/O devices column.** Classic keeps it under the left column, with its red wire. | Built (Dec 15). On `main` the display sat under Stack pointer, so TIMER cost a row: Detailed view scrolled by 50 px at 1911 × 925. With the display beside, both datapath columns have six aligned rows (D22) and the board shows whole again. The display is port 0, so it belongs with the devices. |
@@ -178,8 +178,6 @@ One datapath row is about 94 px (Classic → Extended adds one: I/O PORT). One m
 
 #### Other points
 
-- **I/O PORT is missing from both canvas boards.** The app shows it under OUTPUT REGISTER in Extended mode. On the timer board, the canvas grew ALU + FLAGS to 3 rows, which takes its place. To redraw.
-- **Widths match.** The canvas allows RAM 280–320 px, the editor 360–420 px and the datapath 560 px minimum; the app uses 300, 400 and the rest.
 - **The top bar has room** for the Interrupts switch: its first row now holds the machine switch, View, the manual (?) and About (i).
 - **The keypad card** in the devices panel needs a small "IRQ on" mark for D16.
 - **Assembler:** `.org` does not exist yet, and handlers at 0x10 and 0x14 need it.
