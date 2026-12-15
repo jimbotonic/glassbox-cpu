@@ -70,12 +70,23 @@ class BuiltinProgram {
   /// interrupts on.
   final bool interrupts;
 
+  /// Clock speed in Hz the program is written for, or null for any:
+  /// opening it sets the clock. Games and real-time programs need it, as
+  /// their timer counts cycles.
+  final double? speed;
+
+  /// What keypad keys do, shown on them: `{'2': '↑'}`. Arrow labels also
+  /// let the computer's arrow keys press those keys.
+  final Map<String, String> keyHints;
+
   const BuiltinProgram({
     required this.id,
     required this.code,
     required this.category,
     this.mode = CpuMode.classic,
     this.interrupts = false,
+    this.speed,
+    this.keyHints = const {},
   });
 
   /// Name in the current language.
@@ -700,6 +711,7 @@ face:   .db 0b00111100, 0b01000010, 0b10100101, 0b10000001
     ),
     BuiltinProgram(
       id: BuiltinProgramId.keypadEcho,
+      speed: 200,
       category: BuiltinProgramCategory.devices,
       mode: CpuMode.extended,
       code: '''; CONCEPTS: input, polling, ASCII
@@ -710,8 +722,8 @@ face:   .db 0b00111100, 0b01000010, 0b10100101, 0b10000001
 ;   pressed
 ;
 ; Keypad on port 5: IN gives the
-; ASCII code of the last key
-; pressed, once, or 0 when no key
+; ASCII code of the oldest key not
+; yet read, once, or 0 when no key
 ; is waiting.
 .equ LCD_CMD 1
 .equ LCD_DATA 2
@@ -807,6 +819,7 @@ saveA:  .db 0''',
     ),
     BuiltinProgram(
       id: BuiltinProgramId.keypadInterrupt,
+      speed: 200,
       category: BuiltinProgramCategory.timer,
       mode: CpuMode.extended,
       interrupts: true,
@@ -851,6 +864,7 @@ saveA:  .db 0''',
     ),
     BuiltinProgram(
       id: BuiltinProgramId.reactionTester,
+      speed: 1000,
       category: BuiltinProgramCategory.timer,
       mode: CpuMode.extended,
       interrupts: true,
@@ -990,6 +1004,7 @@ zzz:    .db " ZZZ", 0''',
     ),
     BuiltinProgram(
       id: BuiltinProgramId.stopwatch,
+      speed: 1000,
       category: BuiltinProgramCategory.timer,
       mode: CpuMode.extended,
       interrupts: true,
@@ -1496,6 +1511,7 @@ zero:   .db 0''',
   static const List<BuiltinProgram> projectPrograms = [
     BuiltinProgram(
       id: BuiltinProgramId.codeLock,
+      speed: 200,
       category: BuiltinProgramCategory.projects,
       mode: CpuMode.extended,
       code: '''; CONCEPTS: security, state,
@@ -1595,6 +1611,7 @@ zero:   .db 0''',
     ),
     BuiltinProgram(
       id: BuiltinProgramId.guessNumber,
+      speed: 200,
       category: BuiltinProgramCategory.projects,
       mode: CpuMode.extended,
       code: '''; CONCEPTS: randomness from
@@ -1716,6 +1733,7 @@ zero:   .db 0''',
     ),
     BuiltinProgram(
       id: BuiltinProgramId.lunarLanding,
+      speed: 200,
       category: BuiltinProgramCategory.projects,
       mode: CpuMode.extended,
       code: '''; CONCEPTS: simulation (speed,
@@ -1873,6 +1891,8 @@ zero:   .db 0''',
     ),
     BuiltinProgram(
       id: BuiltinProgramId.snake,
+      speed: 1000,
+      keyHints: {'2': '↑', '4': '←', '6': '→', '8': '↓'},
       category: BuiltinProgramCategory.projects,
       mode: CpuMode.extended,
       interrupts: true,
@@ -2042,6 +2062,7 @@ q:      .db 0, 0, 0, 0, 0, 0, 0, 0
     ),
     BuiltinProgram(
       id: BuiltinProgramId.dsky,
+      speed: 1000,
       category: BuiltinProgramCategory.projects,
       mode: CpuMode.extended,
       interrupts: true,
@@ -2055,7 +2076,7 @@ q:      .db 0, 0, 0, 0, 0, 0, 0, 0
 ; Run at 1 kHz. Press the DSKY's
 ; keys, or click it and type.
 ; VERB 16 NOUN 36 ENTR: mission
-;   clock in R3, in seconds
+;   clock in R3, in 1/100 s
 ; V35 ENTR: lamp test
 ; Anything else: OPR ERR
 ; RSET: lamps off, clear
@@ -2136,10 +2157,15 @@ digit:  DI            ; the handler
         LDB next      ; ADI changed B
         LDA key
         STA [B]
+        LDA next      ; show just this
+        SBI cmd       ; digit: its cell
+        OUT CELL      ; is next - cmd
+        LDA key
+        OUT DATA
         LDA next
         ADI 1
         STA next
-        JMP show
+        JMP loop
 rset:   LDI 0         ; lamps and clock
         STA mon       ; off
         OUT LAMPS
@@ -2203,6 +2229,7 @@ clock:  .db "+00000", 0  ; R3''',
     ),
     BuiltinProgram(
       id: BuiltinProgramId.alarm1202,
+      speed: 1000,
       category: BuiltinProgramCategory.projects,
       mode: CpuMode.extended,
       interrupts: true,

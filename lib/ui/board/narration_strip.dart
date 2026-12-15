@@ -20,12 +20,17 @@ class NarrationStrip extends StatelessWidget {
   /// Also show the active control signals.
   final bool detailed;
 
+  /// The clock speed, while it runs too fast to follow cycle by cycle:
+  /// the strip then says so instead of narrating a step already gone.
+  final String? fastSpeed;
+
   const NarrationStrip({
     super.key,
     required this.cpu,
     required this.info,
     required this.assembly,
     required this.detailed,
+    this.fastSpeed,
   });
 
   String _nextText() {
@@ -74,7 +79,10 @@ class NarrationStrip extends StatelessWidget {
       fontWeight: FontWeight.w500,
       color: Colors.white,
     );
-    final InlineSpan caption = info.sourceLabel == null
+    final fast = fastSpeed != null;
+    final InlineSpan caption = fast
+        ? TextSpan(text: t.fastRun(fastSpeed!))
+        : info.sourceLabel == null
         ? TextSpan(text: info.caption.isEmpty ? '—' : info.caption)
         : TextSpan(
             children: [
@@ -147,7 +155,7 @@ class NarrationStrip extends StatelessWidget {
                 ),
                 const SizedBox(width: 14),
                 Text(
-                  info.purpose,
+                  fast ? '' : info.purpose,
                   style: const TextStyle(
                     fontFamily: Glass.mono,
                     fontWeight: FontWeight.w700,
@@ -164,7 +172,7 @@ class NarrationStrip extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                if (detailed && active.isNotEmpty) ...[
+                if (detailed && active.isNotEmpty && !fast) ...[
                   const SizedBox(width: 12),
                   Text(
                     t.signals,
@@ -185,7 +193,7 @@ class NarrationStrip extends StatelessWidget {
             ),
             const SizedBox(height: 3),
             Text(
-              _nextText(),
+              fast ? t.fastRunNext : _nextText(),
               style: const TextStyle(fontSize: 12, color: Glass.busMuted),
             ),
           ],

@@ -172,6 +172,23 @@ const List<ManualChapter> manualEn = [
       'Click in the gutter of the editor, left of an instruction, to set or '
       'clear a breakpoint. **Run** stops before that instruction.',
     ),
+    ManualHeading('Clock speed'),
+    ManualText(
+      'The **Clock** slider goes from 0.25 Hz, to follow every step, up '
+      'to 10 kHz. Games and real-time programs are written for one speed, '
+      'as their timer counts cycles: opening Snake, the DSKY or the '
+      'Stopwatch sets the clock to 1 kHz, and the keypad programs to 200 '
+      'Hz. From 50 Hz a run is too fast to follow cycle by cycle: the '
+      'board refreshes 3 times a second, the display and the devices stay '
+      'live, and the **Last step** strip says so. Pause or step to see '
+      'each cycle again.',
+    ),
+    ManualText(
+      'Click the keypad or the DSKY, then type on your computer: the keys '
+      'go to that device. Snake also takes the arrow keys, shown on its '
+      'keys 2, 4, 6 and 8. Keys typed faster than the program reads them '
+      'wait, up to 8, and are read in order.',
+    ),
   ]),
 
   ManualChapter('Writing programs', [
@@ -355,8 +372,8 @@ const List<ManualChapter> manualEn = [
         [
           '5',
           'Keypad',
-          'The ASCII code of the last key pressed, read once. 0 if no key is '
-              'waiting.',
+          'The ASCII code of the oldest key not yet read: up to 8 presses '
+              'wait, read once each, in order. 0 if no key is waiting.',
         ],
         [
           '6',
@@ -396,7 +413,7 @@ const List<ManualChapter> manualEn = [
         [
           '12',
           'DSKY, keys',
-          "`IN`: the last key, read once: `'0'`-`'9'`, `'V'` VERB, `'N'` "
+          "`IN`: the oldest key not yet read (up to 8 wait): `'0'`-`'9'`, `'V'` VERB, `'N'` "
               "NOUN, `'E'` ENTR, `'R'` RSET, `'C'`, `'P'`, `'K'`, `'+'`, "
               "`'-'`; 0 if none. `OUT`: 1 lights COMP ACTY, 2 flashes VERB "
               'and NOUN, 4 lets a key interrupt, 0x80 blanks every digit.',

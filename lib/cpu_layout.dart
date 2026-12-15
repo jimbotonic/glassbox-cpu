@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'core/io/ports_used.dart';
 import 'core/assembler.dart';
+import 'core/builtin_program_list.dart';
 import 'core/control_word.dart';
 import 'core/cpu.dart';
 import 'core/cpu_mode.dart';
@@ -29,6 +30,10 @@ class CPULayout extends StatelessWidget {
   final bool clockHigh;
   final bool isRunning;
   final double clockSpeed;
+
+  /// Notifies on every clock tick while the board itself refreshes only a
+  /// few times a second (a fast run): the display and devices follow it.
+  final Listenable live;
 
   /// Clock time since the last reset, in seconds.
   final double elapsed;
@@ -58,9 +63,13 @@ class CPULayout extends StatelessWidget {
   final ValueChanged<AssemblyResult?> onAssemble;
   final ValueChanged<Set<int>> onBreakpointsChanged;
   final ValueChanged<int?> onCursorAddressChanged;
+  final ValueChanged<BuiltinProgram> onProgramOpened;
 
   // Devices
   final ValueChanged<String> onKeypadKey;
+
+  /// What the loaded program's keypad keys do, shown on them.
+  final Map<String, String> keyHints;
 
   /// The user pressed a DSKY key, by its name.
   final ValueChanged<String> onDskyKey;
@@ -77,6 +86,7 @@ class CPULayout extends StatelessWidget {
     required this.clockHigh,
     required this.isRunning,
     required this.clockSpeed,
+    required this.live,
     required this.elapsed,
     required this.detailedView,
     required this.highlightAddress,
@@ -94,13 +104,19 @@ class CPULayout extends StatelessWidget {
     required this.onAssemble,
     required this.onBreakpointsChanged,
     required this.onCursorAddressChanged,
+    required this.onProgramOpened,
     required this.onKeypadKey,
+    this.keyHints = const {},
     required this.onDskyKey,
     required this.hardware,
     required this.onLangChanged,
   });
 
   static const double _gap = 14;
+
+  /// From this clock speed a run is too fast to follow cycle by cycle:
+  /// the board refreshes a few times a second, the devices on every tick.
+  static const double fastFrom = 50;
 
   /// The editor takes about 28% of the board, so long comment lines fit on
   /// wide screens, within 420–560 px.
@@ -161,6 +177,9 @@ class CPULayout extends StatelessWidget {
             info: info,
             assembly: assembly,
             detailed: detailedView,
+            fastSpeed: isRunning && clockSpeed >= fastFrom
+                ? TopBar.formatSpeed(clockSpeed)
+                : null,
           ),
           const SizedBox(height: _gap),
           Expanded(
@@ -190,6 +209,7 @@ class CPULayout extends StatelessWidget {
                       onModeChanged: onModeChanged,
                       interrupts: cpu.interrupts,
                       onInterruptsChanged: onInterruptsChanged,
+                      onProgramOpened: onProgramOpened,
                     ),
                   ),
                 ],
@@ -214,23 +234,33 @@ class CPULayout extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
       children: [
-        DisplayPanel(
-          cpu: cpu,
-          outputs: outputs,
-          active: info.step != null && ControlWord.oi.isActive(cpu.controlWord),
+        ListenableBuilder(
+          listenable: live,
+          builder: (context, _) => DisplayPanel(
+            cpu: cpu,
+            outputs: outputs,
+            active:
+                StepInfo.of(cpu).step != null &&
+                ControlWord.oi.isActive(cpu.controlWord),
+          ),
         ),
         const SizedBox(height: _gap),
         Builder(
           builder: (context) {
-            final panel = DevicesPanel(
-              cpu: cpu,
-              onKey: onKeypadKey,
-              onDskyKey: onDskyKey,
-              hardware: hardware,
-              usedPorts: assembly == null
-                  ? null
-                  : portsUsed(assembly!, cpu.mode),
-              fill: fill,
+            final usedPorts = assembly == null
+                ? null
+                : portsUsed(assembly!, cpu.mode);
+            final panel = ListenableBuilder(
+              listenable: live,
+              builder: (context, _) => DevicesPanel(
+                cpu: cpu,
+                onKey: onKeypadKey,
+                onDskyKey: onDskyKey,
+                hardware: hardware,
+                usedPorts: usedPorts,
+                keyHints: keyHints,
+                fill: fill,
+              ),
             );
             return fill ? Expanded(child: panel) : panel;
           },

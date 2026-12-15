@@ -66,6 +66,10 @@ abstract class AppStrings {
   String get lastStep; // semantic label
   String get signals;
   String get haltedNext;
+
+  /// The last-step strip while the clock runs too fast to follow.
+  String fastRun(String speed);
+  String get fastRunNext;
   String nextFetch(String instruction, String address, int? line);
   String nextStep(int step, String purpose);
 
@@ -243,6 +247,13 @@ class _En implements AppStrings {
   String get signals => 'signals';
   @override
   String get haltedNext => 'Halted. Reset to run the program again.';
+  @override
+  String fastRun(String speed) =>
+      'Running at $speed: too fast to follow cycle by cycle';
+  @override
+  String get fastRunNext =>
+      'The board refreshes 3 times a second and the devices stay live. '
+      'Pause, or pick 20 Hz or less, to follow each cycle.';
   @override
   String nextFetch(String instruction, String address, int? line) =>
       'Next: fetch $instruction at $address'
@@ -456,6 +467,14 @@ class _Fr implements AppStrings {
   @override
   String get haltedNext => 'Arrêté. Reset pour relancer le programme.';
   @override
+  String fastRun(String speed) =>
+      'En marche à $speed : trop vite pour suivre chaque cycle';
+  @override
+  String get fastRunNext =>
+      'La carte se rafraîchit 3 fois par seconde et les périphériques '
+      'restent en direct. Mettez en pause, ou choisissez 20 Hz ou moins, '
+      'pour suivre chaque cycle.';
+  @override
   String nextFetch(String instruction, String address, int? line) =>
       'Suivant : lecture de $instruction à l’adresse $address'
       '${line == null ? '' : ' · ligne $line'}';
@@ -668,6 +687,14 @@ class _De implements AppStrings {
   @override
   String get haltedNext =>
       'Angehalten. Reset, um das Programm erneut zu starten.';
+  @override
+  String fastRun(String speed) =>
+      'Läuft mit $speed: zu schnell, um jedem Takt zu folgen';
+  @override
+  String get fastRunNext =>
+      'Die Platine wird 3-mal pro Sekunde aktualisiert, die Geräte '
+      'laufen live. Pausieren oder 20 Hz oder weniger wählen, um jedem '
+      'Takt zu folgen.';
   @override
   String nextFetch(String instruction, String address, int? line) =>
       'Als Nächstes: $instruction an Adresse $address holen'

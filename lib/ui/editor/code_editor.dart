@@ -45,6 +45,10 @@ class ProgramEditor extends StatefulWidget {
   /// Asked to switch interrupts on, when a built-in program needs them.
   final ValueChanged<bool>? onInterruptsChanged;
 
+  /// A built-in program was opened: the board takes its clock speed and
+  /// key hints.
+  final ValueChanged<BuiltinProgram>? onProgramOpened;
+
   const ProgramEditor({
     super.key,
     required this.onAssemble,
@@ -56,6 +60,7 @@ class ProgramEditor extends StatefulWidget {
     this.onModeChanged,
     this.interrupts = false,
     this.onInterruptsChanged,
+    this.onProgramOpened,
   });
 
   @override
@@ -387,6 +392,7 @@ class _ProgramEditorState extends State<ProgramEditor> {
           if (program.interrupts && !widget.interrupts) {
             widget.onInterruptsChanged?.call(true);
           }
+          widget.onProgramOpened?.call(program);
           setState(() {
             isAssembled = false;
             _errorLine = null;

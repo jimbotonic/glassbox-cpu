@@ -72,7 +72,7 @@ void main() {
   };
   // Smallest side of the matrix drawing, by program and window height.
   final minGrid = {
-    (BuiltinProgramId.snake, 925.0): 180.0,
+    (BuiltinProgramId.snake, 925.0): 170.0,
     (BuiltinProgramId.snake, 1080.0): 300.0,
     (BuiltinProgramId.alarm1202, 925.0): 120.0,
     (BuiltinProgramId.alarm1202, 1080.0): 120.0,

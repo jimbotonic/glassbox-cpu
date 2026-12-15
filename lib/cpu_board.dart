@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:flutter/material.dart';
 
 import 'core/assembler.dart';
+import 'core/builtin_program_list.dart';
 import 'core/cpu.dart';
 import 'core/cpu_mode.dart';
 import 'audio/buzzer_sound.dart';
@@ -31,6 +33,12 @@ typedef _HistoryEntry = ({
   double elapsed,
 });
 
+/// Tells the display and devices that the CPU moved on, during a fast run
+/// when the rest of the board is not rebuilt.
+class _Live extends ChangeNotifier {
+  void tick() => notifyListeners();
+}
+
 class _CPUBoardState extends State<CPUBoard> {
   final Cpu cpu = Cpu();
 
@@ -49,6 +57,15 @@ class _CPUBoardState extends State<CPUBoard> {
   bool isRunning = false;
   double clockSpeed = 2.0;
 
+  /// During a fast run (from [CPULayout.fastFrom]), the board refreshes
+  /// every [_fastRefresh]; the display and devices follow [_live].
+  final _Live _live = _Live();
+  final Stopwatch _sinceRefresh = Stopwatch()..start();
+  static const Duration _fastRefresh = Duration(milliseconds: 333);
+
+  /// What the opened program's keypad keys do.
+  Map<String, String> keyHints = const {};
+
   // Debugging
   Set<int> breakpoints = {}; // instruction addresses
   int? cursorAddress; // instruction address on the editor cursor line
@@ -56,7 +73,7 @@ class _CPUBoardState extends State<CPUBoard> {
   int ticksSinceRun = 0; // lets Run continue from a breakpoint
 
   /// States before each step, newest last, for step-back.
-  final List<_HistoryEntry> history = [];
+  final ListQueue<_HistoryEntry> history = ListQueue();
   static const int _historyLimit = 2000;
 
   /// Source map of the loaded program, or null.
@@ -86,6 +103,7 @@ class _CPUBoardState extends State<CPUBoard> {
     hardware.dispose();
     clockTimer?.cancel();
     singleStepTimer?.cancel();
+    _live.dispose();
     super.dispose();
   }
 
@@ -198,18 +216,46 @@ class _CPUBoardState extends State<CPUBoard> {
           cpu.programCounter == runTarget);
 
   void _clockPulse(int edges) {
-    setState(() {
-      for (int i = 0; i < edges; i++) {
-        if (cpu.halted || _shouldPause) {
-          _stopClock();
-          return;
-        }
-        clockHigh = !clockHigh;
-        if (!clockHigh) {
-          _advance(cpu.tick);
-          ticksSinceRun++;
-        }
+    bool stopped = false;
+    for (int i = 0; i < edges; i++) {
+      if (cpu.halted || _shouldPause) {
+        _stopClock();
+        stopped = true;
+        break;
       }
+      clockHigh = !clockHigh;
+      if (!clockHigh) {
+        _advance(cpu.tick);
+        ticksSinceRun++;
+      }
+    }
+    // Too fast to follow: the board refreshes a few times a second, the
+    // display and devices on every tick.
+    if (stopped ||
+        clockSpeed < CPULayout.fastFrom ||
+        _sinceRefresh.elapsed >= _fastRefresh) {
+      _sinceRefresh.reset();
+      setState(() {});
+    } else {
+      _live.tick();
+    }
+  }
+
+  void _setSpeed(double speed) {
+    clockSpeed = speed;
+    if (isRunning) {
+      clockTimer?.cancel();
+      _runClock();
+    }
+  }
+
+  /// A built-in program was opened: the clock takes the speed it is
+  /// written for, and the keypad shows what its keys do.
+  void _onProgramOpened(BuiltinProgram program) {
+    setState(() {
+      keyHints = program.keyHints;
+      final speed = program.speed;
+      if (speed != null) _setSpeed(speed);
     });
   }
 
@@ -242,7 +288,7 @@ class _CPUBoardState extends State<CPUBoard> {
       outputCount: outputs.length,
       elapsed: elapsed,
     ));
-    if (history.length > _historyLimit) history.removeAt(0);
+    if (history.length > _historyLimit) history.removeFirst();
     final before = cpu.cycles;
     advance();
     elapsed += (cpu.cycles - before) / clockSpeed;
@@ -283,6 +329,7 @@ class _CPUBoardState extends State<CPUBoard> {
         clockHigh: clockHigh,
         isRunning: isRunning,
         clockSpeed: clockSpeed,
+        live: _live,
         elapsed: elapsed,
         detailedView: detailedView,
         highlightAddress: _highlightAddress,
@@ -294,15 +341,7 @@ class _CPUBoardState extends State<CPUBoard> {
         onRunToCursor: cursorAddress == null || cpu.halted
             ? null
             : _onRunToCursor,
-        onClockSpeedChanged: (speed) {
-          setState(() {
-            clockSpeed = speed;
-            if (isRunning) {
-              clockTimer?.cancel();
-              _runClock();
-            }
-          });
-        },
+        onClockSpeedChanged: (speed) => setState(() => _setSpeed(speed)),
         onReset: _onReset,
         onModeChanged: _onModeChanged,
         onInterruptsChanged: _onInterruptsChanged,
@@ -319,6 +358,8 @@ class _CPUBoardState extends State<CPUBoard> {
         onCursorAddressChanged: (address) {
           setState(() => cursorAddress = address);
         },
+        onProgramOpened: _onProgramOpened,
+        keyHints: keyHints,
         onKeypadKey: (key) {
           setState(() => cpu.io.device<Keypad>()?.press(key));
         },

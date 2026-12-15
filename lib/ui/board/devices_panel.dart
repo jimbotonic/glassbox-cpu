@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
 import '../../core/control_word.dart';
@@ -44,6 +45,9 @@ class DevicesPanel extends StatelessWidget {
   /// then takes the height the other devices leave.
   final bool fill;
 
+  /// What the loaded program's keypad keys do, shown on them.
+  final Map<String, String> keyHints;
+
   /// Whether devices the program does not use show too. Shared by every
   /// panel, so the choice survives the panel moving beside or under the
   /// datapath.
@@ -57,6 +61,7 @@ class DevicesPanel extends StatelessWidget {
     required this.hardware,
     this.usedPorts,
     this.fill = false,
+    this.keyHints = const {},
   });
 
   /// What [device] does on the bus during the step just executed.
@@ -108,13 +113,17 @@ class DevicesPanel extends StatelessWidget {
                 [matrix.addressPort, matrix.pixelPort].any(used.contains)));
     final lcdCard = lcd == null
         ? null
-        : _DeviceCard(device: lcd, role: _role(lcd), child: _LcdView(lcd: lcd));
+        : _DeviceCard(
+            device: lcd,
+            role: _role(lcd),
+            child: _LcdView(lcd: lcd),
+          );
     final keypadCard = keypad == null
         ? null
         : _DeviceCard(
             device: keypad,
             role: _role(keypad),
-            child: _KeypadView(keypad: keypad, onKey: onKey),
+            child: _KeypadView(keypad: keypad, onKey: onKey, hints: keyHints),
           );
     final buzzerCard = buzzer == null
         ? null
@@ -133,11 +142,7 @@ class DevicesPanel extends StatelessWidget {
             child: DskyView(
               dsky: dsky,
               onKey: onDskyKey,
-              compact:
-                  !fill ||
-                  matrix != null ||
-                  lcd != null ||
-                  keypad != null,
+              compact: !fill || matrix != null || lcd != null || keypad != null,
             ),
           );
     final small = [?lcdCard, ?keypadCard, ?buzzerCard, ?dskyCard];
@@ -626,9 +631,7 @@ class _MatrixView extends StatelessWidget {
       ),
     );
     final status = Text(
-      video
-          ? t.matrixVideo(Glass.hex2(matrix.selectedByte))
-          : t.matrixScaled,
+      video ? t.matrixVideo(Glass.hex2(matrix.selectedByte)) : t.matrixScaled,
       style: Glass.code.copyWith(fontSize: 11, color: Glass.muted),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
@@ -833,55 +836,162 @@ class _MatrixPainter extends CustomPainter {
 
 // --------------------------------------------------------------- Keypad
 
-class _KeypadView extends StatelessWidget {
+class _KeypadView extends StatefulWidget {
   final Keypad keypad;
   final ValueChanged<String> onKey;
 
-  const _KeypadView({required this.keypad, required this.onKey});
+  /// What the program's keys do, shown on them: `{'2': '↑'}`.
+  final Map<String, String> hints;
+
+  const _KeypadView({
+    required this.keypad,
+    required this.onKey,
+    this.hints = const {},
+  });
+
+  @override
+  State<_KeypadView> createState() => _KeypadViewState();
+}
+
+class _KeypadViewState extends State<_KeypadView> {
+  final _focus = FocusNode(debugLabel: 'Keypad');
 
   static const double _key = 44;
-  static const double _keyHeight = 32;
+  static const double _keyHeight = 30;
   static const double _gap = 6;
+
+  /// The computer's arrow keys, to the hint labels they press.
+  static final Map<LogicalKeyboardKey, String> _arrows = {
+    LogicalKeyboardKey.arrowUp: '↑',
+    LogicalKeyboardKey.arrowLeft: '←',
+    LogicalKeyboardKey.arrowRight: '→',
+    LogicalKeyboardKey.arrowDown: '↓',
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  /// Keypad keys whose hint is an arrow, in up, left, right, down order.
+  List<String> get _arrowKeys => [
+    for (final arrow in _arrows.values)
+      for (final e in widget.hints.entries)
+        if (e.value == arrow) e.key,
+  ];
+
+  KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    final arrow = _arrows[event.logicalKey];
+    String? key;
+    if (arrow != null) {
+      for (final e in widget.hints.entries) {
+        if (e.value == arrow) key = e.key;
+      }
+    } else {
+      final typed = event.character?.toUpperCase();
+      if (typed != null && Keypad.layout.contains(typed)) key = typed;
+    }
+    if (key == null) return KeyEventResult.ignored;
+    widget.onKey(key);
+    return KeyEventResult.handled;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final keypad = widget.keypad;
     final pending = keypad.pending;
+    final more = keypad.queued.length - 1;
     final t = tBoard;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 4 * _key + 3 * _gap,
-          child: Wrap(
-            spacing: _gap,
-            runSpacing: _gap,
-            children: [
-              for (final key in Keypad.layout)
-                SizedBox(
-                  width: _key,
-                  child: GlassButton(
-                    label: key,
-                    height: _keyHeight,
-                    tooltip: t.keyTooltip(key, Glass.hex2(key.codeUnitAt(0))),
-                    fill: key.codeUnitAt(0) == pending ? Glass.busGround : null,
-                    foreground: key.codeUnitAt(0) == pending ? Glass.bus : null,
-                    onPressed: () => onKey(key),
-                  ),
-                ),
-            ],
-          ),
+    final arrows = _arrowKeys;
+    final status = pending == null
+        ? t.noKey
+        : t.keyWaiting(String.fromCharCode(pending), Glass.hex2(pending));
+    final typing = more > 0
+        ? t.moreKeys(more)
+        : !_focus.hasFocus
+        ? t.dskyClickToType
+        : arrows.isEmpty
+        ? t.keypadTyping
+        : t.arrowKeys(arrows.join(' '));
+    return Focus(
+      focusNode: _focus,
+      onKeyEvent: _onKeyEvent,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _focus.requestFocus,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 4 * _key + 3 * _gap,
+              child: Wrap(
+                spacing: _gap,
+                runSpacing: _gap,
+                children: [
+                  for (final key in Keypad.layout)
+                    SizedBox(
+                      width: _key,
+                      child: GlassButton(
+                        label: widget.hints[key] == null
+                            ? key
+                            : '$key${widget.hints[key]}',
+                        height: _keyHeight,
+                        tooltip: t.keyTooltip(
+                          key,
+                          Glass.hex2(key.codeUnitAt(0)),
+                        ),
+                        fill: key.codeUnitAt(0) == pending
+                            ? Glass.busGround
+                            : widget.hints.containsKey(key)
+                            ? Glass.driveRow
+                            : null,
+                        foreground: key.codeUnitAt(0) == pending
+                            ? Glass.bus
+                            : widget.hints.containsKey(key)
+                            ? Glass.driveText
+                            : null,
+                        onPressed: () {
+                          _focus.requestFocus();
+                          widget.onKey(key);
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              status,
+              style: Glass.code.copyWith(
+                fontSize: 11,
+                color: pending == null ? Glass.muted : Glass.bus,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              typing,
+              style: Glass.code.copyWith(
+                fontSize: 11,
+                color: more > 0
+                    ? Glass.bus
+                    : _focus.hasFocus
+                    ? Glass.okText
+                    : Glass.muted,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 8),
-        Text(
-          pending == null
-              ? t.noKey
-              : t.keyWaiting(String.fromCharCode(pending), Glass.hex2(pending)),
-          style: Glass.code.copyWith(
-            fontSize: 11,
-            color: pending == null ? Glass.muted : Glass.bus,
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

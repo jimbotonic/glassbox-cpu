@@ -378,6 +378,29 @@ void main() {
       r.expectStackClear();
     });
 
+    test('keys typed all at once wait their turn, and each digit shows '
+        'within half a second at 1 kHz', () {
+      final r = _Run(BuiltinProgramId.dsky);
+      r.run(1000);
+      for (final k in ['VERB', '1', '6', 'NOUN', '3', '6']) {
+        r.dsky.press(k);
+      }
+      r.run(4000);
+      expect(r.dsky.queued, isEmpty);
+      expect(r.dsky.text(Dsky.verb, 4), '1636');
+      r.pressDsky('RSET');
+      r.run(3000);
+      for (final k in ['VERB', '3']) {
+        r.pressDsky(k);
+        final start = r.cpu.cycles;
+        while (r.dsky.text(Dsky.verb, 1) != k && r.cpu.cycles - start < 500) {
+          r.tick();
+        }
+        if (k == '3') expect(r.dsky.text(Dsky.verb, 1), '3');
+      }
+      r.expectStackClear();
+    });
+
     test('V35 is the lamp test; anything else is OPR ERR; RSET clears', () {
       final r = _Run(BuiltinProgramId.dsky);
       r.run(1000);

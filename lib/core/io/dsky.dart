@@ -75,7 +75,10 @@ class Dsky extends IoDevice {
   int _cell = 0;
   int _lamps = 0;
   int _mode = 0;
-  int? _pending;
+  final List<int> _queue = [];
+
+  /// How many presses can wait to be read; more are dropped.
+  static const int queueSize = 8;
 
   /// Character code at digit [index].
   int digit(int index) => _digits[index];
@@ -100,11 +103,14 @@ class Dsky extends IoDevice {
   bool get flashing => _mode & 2 != 0;
   bool get interruptEnabled => _mode & 4 != 0;
 
-  /// Code of the key waiting to be read, or null.
-  int? get pending => _pending;
+  /// Code of the next key `IN` reads, or null.
+  int? get pending => _queue.isEmpty ? null : _queue.first;
+
+  /// Codes of the keys waiting to be read, oldest first.
+  List<int> get queued => List.unmodifiable(_queue);
 
   @override
-  bool get interruptRequest => interruptEnabled && _pending != null;
+  bool get interruptRequest => interruptEnabled && _queue.isNotEmpty;
 
   @override
   String get name => tBoard.dsky;
@@ -130,12 +136,12 @@ class Dsky extends IoDevice {
     return t.keysRole;
   }
 
-  /// The user presses [key], one of [keys]' names. A key not yet read is
-  /// replaced.
+  /// The user presses [key], one of [keys]' names. It waits behind the
+  /// keys not yet read; with [queueSize] waiting, it is dropped.
   void press(String key) {
     final code = keys[key];
     assert(code != null, 'Unknown key $key');
-    _pending = code!.codeUnitAt(0);
+    if (_queue.length < queueSize) _queue.add(code!.codeUnitAt(0));
   }
 
   @override
@@ -158,11 +164,7 @@ class Dsky extends IoDevice {
 
   @override
   int read(int port) {
-    if (port == keyPort) {
-      final value = _pending ?? 0;
-      _pending = null;
-      return value;
-    }
+    if (port == keyPort) return _queue.isEmpty ? 0 : _queue.removeAt(0);
     return peek(port);
   }
 
@@ -171,7 +173,7 @@ class Dsky extends IoDevice {
     if (port == cellPort) return _cell;
     if (port == dataPort) return _digits[_cell];
     if (port == lampPort) return _lamps;
-    return _pending ?? 0;
+    return pending ?? 0;
   }
 
   @override
@@ -180,7 +182,7 @@ class Dsky extends IoDevice {
     _cell = 0;
     _lamps = 0;
     _mode = 0;
-    _pending = null;
+    _queue.clear();
   }
 
   @override
@@ -195,16 +197,18 @@ class Dsky extends IoDevice {
   ];
 
   @override
-  Object? save() => (List.of(_digits), _cell, _lamps, _mode, _pending);
+  Object? save() => (List.of(_digits), _cell, _lamps, _mode, List.of(_queue));
 
   @override
   void restore(Object? state) {
-    final (digits, cell, lamps, mode, pending) =
-        state! as (List<int>, int, int, int, int?);
+    final (digits, cell, lamps, mode, queue) =
+        state! as (List<int>, int, int, int, List<int>);
     _digits.setAll(0, digits);
     _cell = cell;
     _lamps = lamps;
     _mode = mode;
-    _pending = pending;
+    _queue
+      ..clear()
+      ..addAll(queue);
   }
 }
