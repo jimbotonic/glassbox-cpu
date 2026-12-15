@@ -180,7 +180,7 @@ One datapath row is about 94 px (Classic → Extended adds one: I/O PORT). One m
 
 - **The top bar has room** for the Interrupts switch: its first row now holds the machine switch, View, the manual (?) and About (i).
 - **The keypad card** in the devices panel needs a small "IRQ on" mark for D16.
-- **Assembler:** `.org` does not exist yet, and handlers at 0x10 and 0x14 need it.
+- **Assembler:** `.org` (D30) places the handlers at 0x10 and 0x14.
 
 ### User manual
 
