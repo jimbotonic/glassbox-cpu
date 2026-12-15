@@ -116,6 +116,7 @@ class Microcode {
     Opcode.sta: _direct([_ao + _ri]),
     Opcode.ldi: _immediate(_ai),
     Opcode.ldaIndexed: List<int>.unmodifiable([_bo + _mi, _ro + _ai]),
+    Opcode.staIndexed: List<int>.unmodifiable([_bo + _mi, _ao + _ri]),
     Opcode.add: _aluDirect(0),
     Opcode.sub: _aluDirect(_su),
     Opcode.and: _aluDirect(_an),

@@ -1,3 +1,6 @@
+import '../../audio/buzzer_sound.dart';
+import '../../audio/tone.dart';
+import '../../core/io/buzzer.dart';
 import 'package:flutter/material.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 
@@ -70,6 +73,7 @@ class DevicesPanel extends StatelessWidget {
     final lcd = shown<TextLcd>();
     final matrix = shown<LedMatrix>();
     final keypad = shown<Keypad>();
+    final buzzer = shown<Buzzer>();
     final t = tBoard;
     final hidden =
         used != null &&
@@ -77,6 +81,7 @@ class DevicesPanel extends StatelessWidget {
           io.device<TextLcd>(),
           io.device<LedMatrix>(),
           io.device<Keypad>(),
+          io.device<Buzzer>(),
         ].any((d) => d != null && !d.ports.any(used.contains));
 
     return GlassPanel(
@@ -115,7 +120,7 @@ class DevicesPanel extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          if (lcd == null && matrix == null && keypad == null)
+          if (lcd == null && matrix == null && keypad == null && buzzer == null)
             Text(t.devicesNoneUsed, style: Glass.note)
           else
             Wrap(
@@ -139,6 +144,12 @@ class DevicesPanel extends StatelessWidget {
                     device: matrix,
                     role: _role(matrix),
                     child: _MatrixView(matrix: matrix),
+                  ),
+                if (buzzer != null)
+                  _DeviceCard(
+                    device: buzzer,
+                    role: _role(buzzer),
+                    child: _BuzzerView(buzzer: buzzer),
                   ),
               ],
             ),
@@ -572,6 +583,71 @@ class _KeypadView extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+// --------------------------------------------------------------- Buzzer
+
+/// The note sounding, its frequency, and a mute button.
+class _BuzzerView extends StatelessWidget {
+  final Buzzer buzzer;
+
+  const _BuzzerView({required this.buzzer});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = tBoard;
+    final note = buzzer.note;
+    final on = note != 0;
+    return ValueListenableBuilder<bool>(
+      valueListenable: BuzzerSound.muted,
+      builder: (context, muted, _) => Row(
+        children: [
+          Icon(
+            muted
+                ? FluentIcons.speaker_mute_24_regular
+                : on
+                ? FluentIcons.speaker_2_24_filled
+                : FluentIcons.speaker_0_24_regular,
+            size: 28,
+            color: on ? Glass.bus : Glass.dim,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  on ? Buzzer.noteName(note) : t.buzzerSilent,
+                  style: Glass.code.copyWith(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: on ? Glass.bus : Glass.muted,
+                  ),
+                ),
+                Text(
+                  on
+                      ? '$note · ${Buzzer.frequency(note).toStringAsFixed(1)} Hz'
+                      : Tone.audible
+                      ? '0'
+                      : t.buzzerWebOnly,
+                  style: Glass.code.copyWith(fontSize: 11, color: Glass.muted),
+                ),
+              ],
+            ),
+          ),
+          if (Tone.audible)
+            GlassButton(
+              icon: muted
+                  ? FluentIcons.speaker_mute_24_regular
+                  : FluentIcons.speaker_2_24_regular,
+              height: 32,
+              tooltip: muted ? t.buzzerUnmute : t.buzzerMute,
+              onPressed: () => BuzzerSound.muted.value = !muted,
+            ),
+        ],
+      ),
     );
   }
 }

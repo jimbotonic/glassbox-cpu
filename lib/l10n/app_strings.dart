@@ -167,7 +167,7 @@ class _En implements AppStrings {
   @override
   String get extendedDescription =>
       '256 bytes of RAM, 8-bit operands, stack, I/O ports, timer, '
-      '31 instructions (34 with interrupts)';
+      '32 instructions (35 with interrupts)';
   @override
   String get bytesUnit => 'B';
 
@@ -378,7 +378,7 @@ class _Fr implements AppStrings {
   @override
   String get extendedDescription =>
       '256 octets de RAM, opérandes de 8 bits, pile, ports d’E/S, '
-      'minuterie, 31 instructions (34 avec interruptions)';
+      'minuterie, 32 instructions (35 avec interruptions)';
   @override
   String get bytesUnit => 'o';
 
@@ -590,7 +590,7 @@ class _De implements AppStrings {
   @override
   String get extendedDescription =>
       '256 Byte RAM, 8-Bit-Operanden, Stapel, E/A-Ports, Timer, '
-      '31 Befehle (34 mit Interrupts)';
+      '32 Befehle (35 mit Interrupts)';
   @override
   String get bytesUnit => 'B';
 

@@ -3,6 +3,15 @@ import 'l10n.dart';
 /// Text of the board: the datapath cards, RAM, display, I/O devices, and
 /// the real-hardware dialog and bridge.
 abstract class BoardStrings {
+  // Buzzer (port 6)
+  String get buzzer; // 'Buzzer'
+  String get buzzerPort; // 'note'
+  String get buzzerSilent; // 'silent: 0'
+  List<String> get noteNames; // C, C#, D ... (do, ré ... in French)
+  String get buzzerMute;
+  String get buzzerUnmute;
+  String get buzzerWebOnly;
+
   // Interrupts, in the FLAGS box
   String get interruptFlag; // 'interrupts' (name of the I chip)
   String get irqNone;
@@ -196,6 +205,22 @@ abstract class BoardStrings {
 BoardStrings get tBoard => L10n.pick(const _En(), const _Fr(), const _De());
 
 class _En implements BoardStrings {
+  @override
+  String get buzzer => 'Buzzer';
+  @override
+  String get buzzerPort => 'note (0 = silent)';
+  @override
+  String get buzzerSilent => 'silent';
+  @override
+  List<String> get noteNames => const [
+    'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B', //
+  ];
+  @override
+  String get buzzerMute => 'Mute the buzzer';
+  @override
+  String get buzzerUnmute => 'Sound on';
+  @override
+  String get buzzerWebOnly => 'Sound plays in the web version';
   @override
   String get interruptFlag => 'interrupts';
   @override
@@ -440,6 +465,7 @@ class _En implements BoardStrings {
     'matrix' => 'MAX7219 LED matrix',
     'keypad' => '4x4 keypad',
     'oled' => 'SSD1306 OLED',
+    'buzzer' => 'piezo buzzer',
     _ => part,
   };
 
@@ -582,6 +608,23 @@ class _En implements BoardStrings {
 }
 
 class _Fr implements BoardStrings {
+  @override
+  String get buzzer => 'Buzzer';
+  @override
+  String get buzzerPort => 'note (0 = silence)';
+  @override
+  String get buzzerSilent => 'silence';
+  @override
+  List<String> get noteNames => const [
+    'do', 'do#', 'ré', 'ré#', 'mi', 'fa', 'fa#', 'sol', 'sol#', 'la', //
+    'la#', 'si',
+  ];
+  @override
+  String get buzzerMute => 'Couper le buzzer';
+  @override
+  String get buzzerUnmute => 'Remettre le son';
+  @override
+  String get buzzerWebOnly => 'Le son se joue dans la version web';
   @override
   String get interruptFlag => 'interruptions';
   @override
@@ -828,6 +871,7 @@ class _Fr implements BoardStrings {
     'matrix' => 'matrice de LED MAX7219',
     'keypad' => 'clavier 4x4',
     'oled' => 'OLED SSD1306',
+    'buzzer' => 'buzzer piézo',
     _ => part,
   };
 
@@ -977,6 +1021,22 @@ class _Fr implements BoardStrings {
 }
 
 class _De implements BoardStrings {
+  @override
+  String get buzzer => 'Summer';
+  @override
+  String get buzzerPort => 'Note (0 = still)';
+  @override
+  String get buzzerSilent => 'still';
+  @override
+  List<String> get noteNames => const [
+    'C', 'Cis', 'D', 'Dis', 'E', 'F', 'Fis', 'G', 'Gis', 'A', 'Ais', 'H', //
+  ];
+  @override
+  String get buzzerMute => 'Summer stumm schalten';
+  @override
+  String get buzzerUnmute => 'Ton an';
+  @override
+  String get buzzerWebOnly => 'Ton nur in der Web-Version';
   @override
   String get interruptFlag => 'Interrupts';
   @override
@@ -1219,6 +1279,7 @@ class _De implements BoardStrings {
     'matrix' => 'MAX7219-LED-Matrix',
     'keypad' => '4x4-Tastenfeld',
     'oled' => 'SSD1306-OLED',
+    'buzzer' => 'Piezo-Summer',
     _ => part,
   };
 

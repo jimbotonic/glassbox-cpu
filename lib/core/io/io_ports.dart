@@ -1,4 +1,5 @@
 import '../../l10n/board_strings.dart';
+import 'buzzer.dart';
 import 'keypad.dart';
 import 'led_matrix.dart';
 import 'text_lcd.dart';
@@ -76,11 +77,12 @@ class IoPorts {
   }
 
   /// The devices of the Extended CPU: LCD on ports 1-2, LED matrix on
-  /// ports 3-4, keypad on port 5.
+  /// ports 3-4, keypad on port 5, buzzer on port 6.
   factory IoPorts.standard() => IoPorts([
     TextLcd(commandPort: 1, dataPort: 2),
     LedMatrix(rowPort: 3, dataPort: 4),
     Keypad(port: 5),
+    Buzzer(port: 6),
   ]);
 
   /// Port of the output register (the 7-segment display).

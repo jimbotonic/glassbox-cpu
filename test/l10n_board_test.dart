@@ -63,6 +63,7 @@ void main() {
     L10n.debugSet(Lang.de);
     expect(tBoard.valueCount(1), '1 Wert');
     expect(tBoard.valueCount(2), '2 Werte');
-    expect(IoPorts.standard().devices.last.name, 'Tastenfeld');
+    expect(IoPorts.standard().deviceAt(5)!.name, 'Tastenfeld');
+    expect(IoPorts.standard().deviceAt(6)!.name, 'Summer');
   });
 }

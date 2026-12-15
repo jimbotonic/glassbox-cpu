@@ -1018,19 +1018,21 @@ msg:    .db "VENI VIDI VICI", 0''',
 ;   neighbours; patch the operand
 ;   of an STA
 ; TRY: sort from largest to
-;   smallest
+;   smallest, then swap with
+;   STA [B] instead
 ;
 .equ ROW 3
 .equ PIXELS 4
 ; Bubble sort: swap neighbours
 ; that are out of order; repeat
 ; until a pass swaps nothing.
-; LDA [B] reads list[i], but there
-; is no STA [B] to write it. Code
-; and data share the same RAM, so
-; the program writes the address
-; into its own STA: watch st1 and
-; st2 change in the RAM panel.
+; LDA [B] reads list[i]. To write
+; it, this program does not use
+; STA [B]: code and data share the
+; same RAM, so it writes the
+; address into its own STA. Watch
+; st1 and st2 change in the RAM
+; panel.
         CALL draw
 pass:   LDI 0
         STA swapped

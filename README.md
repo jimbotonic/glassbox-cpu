@@ -124,6 +124,7 @@ Added in Extended mode. Addresses and values are a full byte; immediates range f
 | **CALL**                 | 0x22        | `CALL addr` | Push the return address and jump                         |       |
 | **RET**                  | 0x23        | `RET`       | Return from the subroutine                               |       |
 | **LDA [B]**              | 0x30        | `LDA [B]`   | A = RAM[B] (arrays, strings)                             |       |
+| **STA [B]**              | 0x36        | `STA [B]`   | RAM[B] = A (fill arrays, buffers)                        |       |
 | **STT** / **LDT**        | 0x31 / 0x32 | `STT`       | Timer = A (0 stops it; clears its request) / A = timer   |       |
 | **EI** / **DI**          | 0x33 / 0x34 | `EI`        | I = 1 / I = 0: allow or block interrupts (switch on)     | I     |
 | **RTI**                  | 0x35        | `RTI`       | Return from an interrupt: pull the flags, then PC (switch on) | C, Z, I |
@@ -142,6 +143,7 @@ The ALU always works on A and B, so ADD, SUB, AND, OR, XOR, CMP, ADI and SBI ove
 | 3    | LED matrix 8×8: row       | out       | Selects the row (0–7) for the next data byte                           |
 | 4    | LED matrix 8×8: data      | out       | The row's LEDs, bit 7 on the left; the next row is selected after it   |
 | 5    | Keypad 4×4                | in        | ASCII of the last key pressed (`0`–`9`, `A`–`D`, `*`, `#`), read once; 0 if none |
+| 6    | Buzzer                    | out       | A note until the next write: 0 silent, 1–127 MIDI note (60 = C4, 69 = A4 at 440 Hz). Sound in the web version |
 
 Like the real HD44780, the LCD starts with its display off: send `0x38` and `0x0C` first.
 

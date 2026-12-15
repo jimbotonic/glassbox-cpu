@@ -113,6 +113,12 @@ enum Opcode {
     extended: 0x30,
     operand: OperandKind.indexedB,
   ),
+  staIndexed(
+    'STA',
+    usage: 'STA [B]',
+    extended: 0x36,
+    operand: OperandKind.indexedB,
+  ),
   // `OUT` with a port number; plain `OUT` is port 0.
   outPort('OUT', usage: 'OUT port', extended: 0x18, operand: OperandKind.port),
   inPort('IN', usage: 'IN port', extended: 0x19, operand: OperandKind.port),

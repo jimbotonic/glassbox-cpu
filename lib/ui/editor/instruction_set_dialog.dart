@@ -74,6 +74,13 @@ class InstructionSetDialog extends StatelessWidget {
             usage: 'LDA [B]',
             exampleCode: 'LDA [B]',
           ),
+          _InstructionInfo(
+            IsaCard.staIndexed,
+            mnemonic: 'STA [B]',
+            hex: '0x36',
+            usage: 'STA [B]',
+            exampleCode: 'STA [B]',
+          ),
         ]),
         const SizedBox(height: 16),
         _buildInstructionCategory(t.catExtAlu, const [
@@ -583,6 +590,7 @@ class _PortMap extends StatelessWidget {
     (3, false),
     (4, false),
     (5, true),
+    (6, false),
   ];
 
   @override

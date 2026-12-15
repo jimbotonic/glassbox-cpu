@@ -305,6 +305,10 @@ const List<ManualChapter> manualDe = [
           '`LDA [B]`',
           'Von der Adresse laden, die in B steht: Arrays, Zeichenketten.',
         ],
+        [
+          '`STA [B]`',
+          'A an die Adresse speichern, die in B steht: ein Array füllen.',
+        ],
         ['`OUT port`  `IN port`', 'Geräte (Kapitel 7).'],
         ['`STT`  `LDT`', 'Der Timer (Kapitel 8).'],
         ['`EI`  `DI`  `RTI`', 'Interrupts, eingeschaltet (Kapitel 8).'],
@@ -320,9 +324,10 @@ const List<ManualChapter> manualDe = [
           'dass A = x ist.',
       'Der Stapel beginnt bei 0xFF und wächst nach unten. Programm und '
           'Daten darunter halten.',
-      'Es gibt kein „Speichern über B“. Um an eine berechnete Adresse zu '
-          'schreiben, kann das Programm den Operanden seines eigenen `STA` '
-          'ändern: siehe das Programm „Bubblesort (selbstmodifizierend)“.',
+      'B kann eine Adresse enthalten: einen **Zeiger**. `LDA [B]` liest '
+          'über ihn, `STA [B]` schreibt über ihn. „Bubblesort“ zeigt den '
+          'anderen Weg: Ein Programm kann den Operanden seines eigenen `STA` '
+          'ändern.',
     ]),
     ManualCode(
       '; CALL saves the return\n'
@@ -375,6 +380,13 @@ const List<ManualChapter> manualDe = [
           'Tastenfeld',
           'Der ASCII-Code der zuletzt gedrückten Taste, nur einmal lesbar. '
               '0, wenn keine Taste wartet.',
+        ],
+        [
+          '6',
+          'Summer',
+          'Ein Ton bis zum nächsten: 0 ist still, 60 das mittlere C (C4), 69 '
+              'das A mit 440 Hz; ein Schritt ist ein Halbton. Hörbar in der '
+              'Web-Version.',
         ],
       ],
     ),

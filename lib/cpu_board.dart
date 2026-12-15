@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'core/assembler.dart';
 import 'core/cpu.dart';
 import 'core/cpu_mode.dart';
+import 'audio/buzzer_sound.dart';
+import 'core/io/buzzer.dart';
 import 'core/io/keypad.dart';
 import 'l10n/l10n.dart';
 import 'ui/hardware/hardware_controller.dart';
@@ -73,10 +75,13 @@ class _CPUBoardState extends State<CPUBoard> {
   void initState() {
     super.initState();
     cpu.onOutput = outputs.add;
+    BuzzerSound.muted.addListener(_syncSound);
   }
 
   @override
   void dispose() {
+    BuzzerSound.muted.removeListener(_syncSound);
+    _sound.dispose();
     hardware.dispose();
     clockTimer?.cancel();
     singleStepTimer?.cancel();
@@ -254,8 +259,20 @@ class _CPUBoardState extends State<CPUBoard> {
     });
   }
 
+  /// The buzzer's note as sound.
+  final _sound = BuzzerSound();
+
+  void _syncSound() => _sound.update(
+    note: cpu.io.device<Buzzer>()?.note ?? 0,
+    running: isRunning && !cpu.halted,
+  );
+
   @override
   Widget build(BuildContext context) {
+    // After this frame: the clock and the steps all rebuild the board.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _syncSound();
+    });
     return Scaffold(
       backgroundColor: Glass.ground,
       body: CPULayout(

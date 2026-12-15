@@ -283,6 +283,7 @@ const List<ManualChapter> manualEn = [
         ['`PUSH`  `POP`', 'Save and restore A on the stack.'],
         ['`CALL addr`  `RET`', 'Subroutines.'],
         ['`LDA [B]`', 'Load from the address held in B: arrays, strings.'],
+        ['`STA [B]`', 'Store A at the address held in B: fill an array.'],
         ['`OUT port`  `IN port`', 'Devices (chapter 7).'],
         ['`STT`  `LDT`', 'The timer (chapter 8).'],
         ['`EI`  `DI`  `RTI`', 'Interrupts, switch on (chapter 8).'],
@@ -297,9 +298,9 @@ const List<ManualChapter> manualEn = [
       'After `CMP x`, **C = 1** means A < x, and **Z = 1** means A = x.',
       'The stack starts at 0xFF and grows down. Keep your program and data '
           'below it.',
-      'There is no "store through B". To write to a computed address, the '
-          'program can change the operand of its own `STA`: see the "Bubble '
-          'sort" program.',
+      'B can hold an address: a **pointer**. `LDA [B]` reads through it '
+          'and `STA [B]` writes through it. "Bubble sort" shows the other '
+          'way: a program can change the operand of its own `STA`.',
     ]),
     ManualCode(
       '; CALL saves the return\n'
@@ -348,6 +349,13 @@ const List<ManualChapter> manualEn = [
           'Keypad',
           'The ASCII code of the last key pressed, read once. 0 if no key is '
               'waiting.',
+        ],
+        [
+          '6',
+          'Buzzer',
+          'A note, until the next one: 0 is silent, 60 is middle C (C4), 69 '
+              'the A at 440 Hz; one step is a semitone. Heard in the web '
+              'version.',
         ],
       ],
     ),

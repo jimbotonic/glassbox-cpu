@@ -7,6 +7,7 @@ enum IsaCard {
   // Extended only.
   ldb([Opcode.ldb]),
   ldaIndexed([Opcode.ldaIndexed]),
+  staIndexed([Opcode.staIndexed]),
   adi([Opcode.adi]),
   sbi([Opcode.sbi]),
   logic([Opcode.and, Opcode.or, Opcode.xor]),
@@ -231,6 +232,14 @@ class _En implements IsaStrings {
           '(RO|AI). Walks arrays and strings. One byte, no operand.',
       'A = RAM[B]',
     ),
+    IsaCard.staIndexed => const IsaEntry(
+      'Indexed store - Stores A at the address held in B.',
+      'None ([B] is written in the source)',
+      'B drives the bus into MAR (BO|MI), then A goes into RAM '
+          '(AO|RI). Fills arrays, buffers and the heap. One byte, no '
+          'operand.',
+      'RAM[B] = A',
+    ),
     IsaCard.adi => const IsaEntry(
       'Add Immediate - A = A + val.',
       _extImm,
@@ -431,6 +440,7 @@ class _En implements IsaStrings {
     2 => ('Text LCD data', 'A character at the cursor, which moves on'),
     3 => ('LED matrix row', 'Selects the row (0-7) the next data byte lights'),
     4 => ('LED matrix data', 'Bit 7 = left LED; then the next row is selected'),
+    6 => ('Buzzer', 'A note until the next write: 0 silent, 60 = C4, 69 = A4'),
     _ => (
       'Keypad',
       "ASCII of the last key pressed ('0'-'9', 'A'-'D', '*', '#'), once; "
@@ -575,6 +585,14 @@ class _Fr implements IsaStrings {
       'B pilote le bus vers le MAR (BO|MI), puis la RAM va dans A '
           "(RO|AI). Parcourt tableaux et chaînes. Un octet, pas d'opérande.",
       'A = RAM[B]',
+    ),
+    IsaCard.staIndexed => const IsaEntry(
+      "Rangement indexé - Range A à l'adresse contenue dans B.",
+      'Aucun ([B] est écrit dans le code source)',
+      'B pilote le bus vers le MAR (BO|MI), puis A va dans la RAM '
+          "(AO|RI). Remplit tableaux, tampons et tas. Un octet, pas "
+          "d'opérande.",
+      'RAM[B] = A',
     ),
     IsaCard.adi => const IsaEntry(
       'Addition immédiate - A = A + val.',
@@ -790,6 +808,11 @@ class _Fr implements IsaStrings {
       'Données matrice LED',
       'Bit 7 = LED de gauche ; puis la ligne suivante est choisie',
     ),
+    6 => (
+      'Buzzer',
+      'Une note jusqu’à la prochaine écriture : 0 silence, 60 = do4, '
+          '69 = la4',
+    ),
     _ => (
       'Clavier',
       "ASCII de la dernière touche pressée ('0'-'9', 'A'-'D', '*', '#'), "
@@ -937,6 +960,14 @@ class _De implements IsaStrings {
           '(RO|AI). Durchläuft Arrays und Zeichenketten. Ein Byte, kein '
           'Operand.',
       'A = RAM[B]',
+    ),
+    IsaCard.staIndexed => const IsaEntry(
+      'Indiziertes Speichern - Speichert A an der Adresse in B.',
+      'Keiner ([B] steht im Quelltext)',
+      'B treibt den Bus ins MAR (BO|MI), dann geht A in den RAM '
+          '(AO|RI). Füllt Arrays, Puffer und den Heap. Ein Byte, kein '
+          'Operand.',
+      'RAM[B] = A',
     ),
     IsaCard.adi => const IsaEntry(
       'Direkt addieren - A = A + val.',
@@ -1151,6 +1182,10 @@ class _De implements IsaStrings {
     4 => (
       'LED-Matrix Daten',
       'Bit 7 = linke LED; danach ist die nächste Zeile gewählt',
+    ),
+    6 => (
+      'Summer',
+      'Ein Ton bis zum nächsten Schreiben: 0 still, 60 = C4, 69 = A4',
     ),
     _ => (
       'Tastenfeld',

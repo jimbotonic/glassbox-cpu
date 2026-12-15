@@ -7,6 +7,7 @@
 //   SSD1306 128x64 OLED on I2C: port 0, LCD text, LED matrix  (detected)
 //   MAX7219 8x8 LED matrix                        ports 3-4   USE_MATRIX
 //   4x4 membrane keypad, sent back as port 5                  USE_KEYPAD
+//   Passive piezo buzzer                          port 6      USE_BUZZER
 //
 // Boards: Arduino Uno / Nano / Mega (AVR), ESP32, Raspberry Pi Pico with
 // the arduino-pico core (Earle Philhower). Libraries, from the Library
@@ -24,6 +25,7 @@
 
 #define USE_MATRIX 1  // 0 if no MAX7219 is wired
 #define USE_KEYPAD 1  // 0 if no keypad is wired
+#define USE_BUZZER 1  // 0 if no passive piezo buzzer is wired
 #define USE_LCD 1     // 0 to drop the LCD code (it is also auto-detected)
 #define USE_OLED 1    // 0 to drop the OLED code (it is also auto-detected)
 
@@ -47,21 +49,25 @@
 const uint8_t MATRIX_DIN = 23, MATRIX_CLK = 18, MATRIX_CS = 5;
 uint8_t keypadRows[4] = {13, 14, 27, 26};
 uint8_t keypadCols[4] = {25, 33, 32, 4};
+const uint8_t BUZZER_PIN = 19;
 #elif defined(ARDUINO_ARCH_RP2040)
 #define BOARD_NAME "pico"
 const uint8_t MATRIX_DIN = 19, MATRIX_CLK = 18, MATRIX_CS = 17;
 uint8_t keypadRows[4] = {6, 7, 8, 9};
 uint8_t keypadCols[4] = {10, 11, 12, 13};
+const uint8_t BUZZER_PIN = 15;
 #elif defined(ARDUINO_AVR_MEGA2560)
 #define BOARD_NAME "mega"
 const uint8_t MATRIX_DIN = 12, MATRIX_CLK = 11, MATRIX_CS = 10;
 uint8_t keypadRows[4] = {9, 8, 7, 6};
 uint8_t keypadCols[4] = {5, 4, 3, 2};
+const uint8_t BUZZER_PIN = A0;
 #else
 #define BOARD_NAME "uno"
 const uint8_t MATRIX_DIN = 12, MATRIX_CLK = 11, MATRIX_CS = 10;
 uint8_t keypadRows[4] = {9, 8, 7, 6};
 uint8_t keypadCols[4] = {5, 4, 3, 2};
+const uint8_t BUZZER_PIN = A0;
 #endif
 
 // ------------------------------------------------------------ includes
@@ -87,7 +93,7 @@ uint8_t keypadCols[4] = {5, 4, 3, 2};
 
 const uint8_t PROTOCOL = 1;
 const uint8_t PORT_DISPLAY = 0, PORT_LCD_CMD = 1, PORT_LCD_DATA = 2,
-              PORT_MATRIX_ROW = 3, PORT_MATRIX_DATA = 4;
+              PORT_MATRIX_ROW = 3, PORT_MATRIX_DATA = 4, PORT_BUZZER = 6;
 
 // ---------------------------------------------------------------- state
 
@@ -236,8 +242,21 @@ void lcdCommand(uint8_t v) {
 }
 #endif
 
+// 0 is silent, 1-127 a MIDI note: 69 is the A at 440 Hz.
+void buzzerNote(uint8_t note) {
+#if USE_BUZZER
+  note &= 0x7F;
+  if (note == 0) {
+    noTone(BUZZER_PIN);
+  } else {
+    tone(BUZZER_PIN, (unsigned int)(440.0 * pow(2.0, (note - 69) / 12.0) + 0.5));
+  }
+#endif
+}
+
 void resetDevices() {
   display = 0;
+  buzzerNote(0);
   memset(matrixRows, 0, sizeof matrixRows);
   matrixRow = 0;
 #if USE_MATRIX
@@ -288,6 +307,9 @@ void writePort(uint8_t port, uint8_t value) {
       showMatrixRow(matrixRow);
       matrixRow = (matrixRow + 1) % 8;
       break;
+    case PORT_BUZZER:
+      buzzerNote(value);
+      return;  // nothing to show on the OLED
     default:
       return;  // nothing on that port here
   }
@@ -416,7 +438,7 @@ void handleLine(char *line, Reply reply) {
   if (n == 0) return;
   if (strncmp(line, "HELLO", 5) == 0) {
     char hello[64];
-    snprintf(hello, sizeof hello, "GLASSBOX %u %s%s%s%s%s", PROTOCOL, BOARD_NAME,
+    snprintf(hello, sizeof hello, "GLASSBOX %u %s%s%s%s%s%s", PROTOCOL, BOARD_NAME,
 #if USE_LCD
              lcd ? " lcd" : "",
 #else
@@ -424,11 +446,11 @@ void handleLine(char *line, Reply reply) {
 #endif
              USE_MATRIX ? " matrix" : "", USE_KEYPAD ? " keypad" : "",
 #if USE_OLED
-             oledFound ? " oled" : ""
+             oledFound ? " oled" : "",
 #else
-             ""
+             "",
 #endif
-    );
+             USE_BUZZER ? " buzzer" : "");
     reply(hello);
   } else if (strcmp(line, "RESET") == 0) {
     resetDevices();

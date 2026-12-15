@@ -315,6 +315,10 @@ const List<ManualChapter> manualFr = [
           '`LDA [B]`',
           'Charger depuis l’adresse contenue dans B : tableaux, chaînes.',
         ],
+        [
+          '`STA [B]`',
+          'Ranger A à l’adresse contenue dans B : remplir un tableau.',
+        ],
         ['`OUT port`  `IN port`', 'Périphériques (chapitre 7).'],
         ['`STT`  `LDT`', 'La minuterie (chapitre 8).'],
         ['`EI`  `DI`  `RTI`', 'Interruptions activées (chapitre 8).'],
@@ -331,10 +335,10 @@ const List<ManualChapter> manualFr = [
           'A = x.',
       'La pile commence à 0xFF et grandit vers le bas. Garder le programme '
           'et les données en dessous.',
-      'Il n’y a pas d’écriture « à travers B ». Pour écrire à une adresse '
-          'calculée, le programme peut modifier l’opérande de son propre '
-          '`STA` : voir le programme « Tri à bulles (code '
-          'auto-modifiant) ».',
+      'B peut contenir une adresse : un **pointeur**. `LDA [B]` lit '
+          'à travers lui et `STA [B]` écrit à travers lui. « Tri à bulles » '
+          'montre l’autre voie : un programme peut modifier '
+          'l’opérande de son propre `STA`.',
     ]),
     ManualCode(
       '; CALL saves the return\n'
@@ -388,6 +392,13 @@ const List<ManualChapter> manualFr = [
           'Clavier',
           'Le code ASCII de la dernière touche pressée, lu une seule fois. '
               '0 si aucune touche n’attend.',
+        ],
+        [
+          '6',
+          'Buzzer',
+          'Une note, jusqu’à la suivante : 0 est le silence, 60 le do du '
+              'milieu (do4), 69 le la à 440 Hz ; un pas vaut un demi-ton. '
+              'Le son se joue dans la version web.',
         ],
       ],
     ),
