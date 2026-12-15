@@ -147,6 +147,8 @@ class _En implements EditorStrings {
     BuiltinProgramCategory.patterns => 'Patterns',
     BuiltinProgramCategory.extended => 'Extended CPU',
     BuiltinProgramCategory.devices => 'I/O devices',
+    BuiltinProgramCategory.algorithms => 'Algorithms',
+    BuiltinProgramCategory.projects => 'Games & projects',
   };
   @override
   String programName(BuiltinProgramId id) => switch (id) {
@@ -171,6 +173,13 @@ class _En implements EditorStrings {
     BuiltinProgramId.lcdCustomChar => 'LCD: custom character',
     BuiltinProgramId.ledSmiley => 'LED matrix: smiley',
     BuiltinProgramId.keypadEcho => 'Keypad echo',
+    BuiltinProgramId.overflow => 'Overflow (200 + 100)',
+    BuiltinProgramId.binaryToDecimal => 'Binary to decimal (LCD)',
+    BuiltinProgramId.caesarCipher => 'Caesar cipher (LCD)',
+    BuiltinProgramId.bubbleSort => 'Bubble sort (self-modifying)',
+    BuiltinProgramId.codeLock => 'Code lock (keypad)',
+    BuiltinProgramId.guessNumber => 'Guess the number (keypad)',
+    BuiltinProgramId.lunarLanding => 'Lunar landing (Apollo 11)',
   };
   @override
   String programDescription(BuiltinProgramId id) => switch (id) {
@@ -221,6 +230,37 @@ class _En implements EditorStrings {
     BuiltinProgramId.keypadEcho =>
       'Waits for keypad presses (IN 5) and shows each key on the LCD '
           'and the display. Runs until reset; try a faster clock.',
+    BuiltinProgramId.overflow =>
+      'A byte holds 0-255, so 200 + 100 shows 44: the adder keeps '
+          'the low 8 bits and the lost 256 sets the carry flag. '
+          'Outputs 44, then 1 for the carry.',
+    BuiltinProgramId.binaryToDecimal =>
+      'The byte 10101101 means 173. Line 1 shows its bits, read '
+          'one by one with SHL and the carry; line 2 finds the '
+          'decimal digits by counting how many 100s, then 10s, fit. '
+          'Change "value" and run again.',
+    BuiltinProgramId.caesarCipher =>
+      'Line 1 shows a message, line 2 the same message with each '
+          'letter moved 3 places on: VENI VIDI VICI becomes YHQL YLGL '
+          'YLFL. Set key2 to 23 to decode instead.',
+    BuiltinProgramId.bubbleSort =>
+      'Sorts eight bars on the LED matrix, redrawing after every '
+          'swap. The CPU cannot store through a pointer, so the '
+          'program writes addresses into its own STA instructions: '
+          'code is data.',
+    BuiltinProgramId.codeLock =>
+      'Type the 4-digit code on the keypad (it is 1969). The LCD '
+          'shows a * per digit, then OPEN or WRONG CODE; any key '
+          'starts again. It checks every digit before answering, so '
+          'nothing leaks.',
+    BuiltinProgramId.guessNumber =>
+      'Find a number from 1 to 99. Type two digits (07 for 7); '
+          'the LCD says HIGHER or LOWER. Halving the range finds it '
+          'in 7 tries at most. Your reaction time picks the number.',
+    BuiltinProgramId.lunarLanding =>
+      'Fly the last 120 m of the Apollo 11 descent. Each turn, '
+          'press 0-9 to burn fuel: gravity adds 2 to your speed, a '
+          'burn of n takes n off. Touch down at speed 4 or less.',
   };
 
   @override
@@ -367,6 +407,8 @@ class _Fr implements EditorStrings {
     BuiltinProgramCategory.patterns => 'Motifs',
     BuiltinProgramCategory.extended => 'CPU étendu',
     BuiltinProgramCategory.devices => 'Périphériques E/S',
+    BuiltinProgramCategory.algorithms => 'Algorithmes',
+    BuiltinProgramCategory.projects => 'Jeux et projets',
   };
   @override
   String programName(BuiltinProgramId id) => switch (id) {
@@ -393,6 +435,13 @@ class _Fr implements EditorStrings {
     BuiltinProgramId.lcdCustomChar => 'LCD\u202F: caractère personnalisé',
     BuiltinProgramId.ledSmiley => 'Matrice de LED\u202F: smiley',
     BuiltinProgramId.keypadEcho => 'Écho du clavier',
+    BuiltinProgramId.overflow => 'Dépassement (200 + 100)',
+    BuiltinProgramId.binaryToDecimal => 'Binaire vers décimal (LCD)',
+    BuiltinProgramId.caesarCipher => 'Chiffre de César (LCD)',
+    BuiltinProgramId.bubbleSort => 'Tri à bulles (code auto-modifiant)',
+    BuiltinProgramId.codeLock => 'Serrure à code (clavier)',
+    BuiltinProgramId.guessNumber => 'Deviner le nombre (clavier)',
+    BuiltinProgramId.lunarLanding => 'Alunissage (Apollo 11)',
   };
   @override
   String programDescription(BuiltinProgramId id) => switch (id) {
@@ -447,6 +496,40 @@ class _Fr implements EditorStrings {
       'Attend les appuis sur le clavier (IN 5) et affiche chaque touche sur '
           "l'écran LCD et l'afficheur. Tourne jusqu'à la réinitialisation\u202F; "
           'essayer une horloge plus rapide.',
+    BuiltinProgramId.overflow =>
+      'Un octet va de 0 à 255, donc 200 + 100 affiche 44\u202F: '
+          "l'additionneur garde les 8 bits de poids faible et les 256 "
+          'perdus mettent la retenue à 1. Affiche 44, puis 1 pour la '
+          'retenue.',
+    BuiltinProgramId.binaryToDecimal =>
+      "L'octet 10101101 vaut 173. La ligne 1 montre ses bits, lus "
+          'un à un avec SHL et la retenue\u202F; la ligne 2 trouve '
+          'les chiffres décimaux en comptant combien de 100, puis de '
+          '10, y entrent. Changer «\u202Fvalue\u202F» et relancer.',
+    BuiltinProgramId.caesarCipher =>
+      'La ligne 1 montre un message, la ligne 2 le même message, '
+          'chaque lettre décalée de 3 rangs\u202F: VENI VIDI VICI '
+          'devient YHQL YLGL YLFL. Mettre key2 à 23 pour déchiffrer.',
+    BuiltinProgramId.bubbleSort =>
+      'Trie huit barres sur la matrice de LED et redessine après '
+          'chaque échange. Le CPU ne peut pas écrire à travers un '
+          'pointeur\u202F: le programme écrit les adresses dans ses '
+          'propres instructions STA. Le code est une donnée.',
+    BuiltinProgramId.codeLock =>
+      "Taper le code à 4 chiffres sur le clavier (c'est 1969). "
+          "L'écran LCD affiche une * par chiffre, puis OPEN ou WRONG "
+          'CODE\u202F; une touche recommence. Tous les chiffres sont '
+          'vérifiés avant la réponse\u202F: rien ne fuit.',
+    BuiltinProgramId.guessNumber =>
+      'Trouver un nombre de 1 à 99. Taper deux chiffres (07 pour '
+          "7)\u202F; l'écran LCD répond HIGHER (plus grand) ou LOWER "
+          "(plus petit). En coupant l'intervalle en deux, 7 essais "
+          'suffisent. Le temps de réaction choisit le nombre.',
+    BuiltinProgramId.lunarLanding =>
+      "Piloter les 120 derniers mètres de la descente d'Apollo "
+          '11. À chaque tour, appuyer sur 0-9 pour freiner\u202F: la '
+          'gravité ajoute 2 à la vitesse, une poussée de n en retire '
+          'n. Se poser à une vitesse de 4 ou moins.',
   };
 
   @override
@@ -600,6 +683,8 @@ class _De implements EditorStrings {
     BuiltinProgramCategory.patterns => 'Muster',
     BuiltinProgramCategory.extended => 'Erweiterte CPU',
     BuiltinProgramCategory.devices => 'E/A-Geräte',
+    BuiltinProgramCategory.algorithms => 'Algorithmen',
+    BuiltinProgramCategory.projects => 'Spiele & Projekte',
   };
   @override
   String programName(BuiltinProgramId id) => switch (id) {
@@ -624,6 +709,13 @@ class _De implements EditorStrings {
     BuiltinProgramId.lcdCustomChar => 'LCD: eigenes Zeichen',
     BuiltinProgramId.ledSmiley => 'LED-Matrix: Smiley',
     BuiltinProgramId.keypadEcho => 'Tastenfeld-Echo',
+    BuiltinProgramId.overflow => 'Überlauf (200 + 100)',
+    BuiltinProgramId.binaryToDecimal => 'Binär nach dezimal (LCD)',
+    BuiltinProgramId.caesarCipher => 'Caesar-Verschlüsselung (LCD)',
+    BuiltinProgramId.bubbleSort => 'Bubblesort (selbstmodifizierend)',
+    BuiltinProgramId.codeLock => 'Zahlenschloss (Tastenfeld)',
+    BuiltinProgramId.guessNumber => 'Zahlenraten (Tastenfeld)',
+    BuiltinProgramId.lunarLanding => 'Mondlandung (Apollo 11)',
   };
   @override
   String programDescription(BuiltinProgramId id) => switch (id) {
@@ -677,6 +769,41 @@ class _De implements EditorStrings {
       'Wartet auf Tastendrücke (IN 5) und zeigt jede Taste auf dem LCD und '
           'der Anzeige. Läuft bis zum Zurücksetzen; ein schnellerer Takt '
           'lohnt sich.',
+    BuiltinProgramId.overflow =>
+      'Ein Byte reicht von 0 bis 255, also zeigt 200 + 100 den '
+          'Wert 44: Der Addierer behält die unteren 8 Bits, und die '
+          'verlorenen 256 setzen das Carry-Flag. Gibt 44 aus, dann 1 '
+          'für das Carry.',
+    BuiltinProgramId.binaryToDecimal =>
+      'Das Byte 10101101 bedeutet 173. Zeile 1 zeigt seine Bits, '
+          'eines nach dem anderen mit SHL und dem Carry gelesen; '
+          'Zeile 2 findet die Dezimalziffern, indem sie zählt, wie '
+          'viele 100er und dann 10er hineinpassen. „value“ ändern und '
+          'neu starten.',
+    BuiltinProgramId.caesarCipher =>
+      'Zeile 1 zeigt eine Nachricht, Zeile 2 dieselbe Nachricht, '
+          'jeder Buchstabe um 3 Stellen verschoben: VENI VIDI VICI '
+          'wird zu YHQL YLGL YLFL. Mit key2 = 23 wird entschlüsselt.',
+    BuiltinProgramId.bubbleSort =>
+      'Sortiert acht Balken auf der LED-Matrix und zeichnet nach '
+          'jedem Tausch neu. Die CPU kann nicht über einen Zeiger '
+          'speichern, also schreibt das Programm Adressen in seine '
+          'eigenen STA-Befehle: Code ist Daten.',
+    BuiltinProgramId.codeLock =>
+      'Den 4-stelligen Code am Tastenfeld eingeben (er lautet '
+          '1969). Das LCD zeigt pro Ziffer ein *, dann OPEN oder '
+          'WRONG CODE; jede Taste beginnt von vorn. Geantwortet wird '
+          'erst nach allen Ziffern, damit nichts verraten wird.',
+    BuiltinProgramId.guessNumber =>
+      'Eine Zahl von 1 bis 99 finden. Zwei Ziffern eingeben (07 '
+          'für 7); das LCD antwortet HIGHER (größer) oder LOWER '
+          '(kleiner). Wer den Bereich halbiert, braucht höchstens 7 '
+          'Versuche. Die Reaktionszeit wählt die Zahl.',
+    BuiltinProgramId.lunarLanding =>
+      'Die letzten 120 m des Abstiegs von Apollo 11 fliegen. In '
+          'jeder Runde 0-9 drücken, um zu bremsen: Die Schwerkraft '
+          'erhöht die Geschwindigkeit um 2, ein Schub von n senkt sie '
+          'um n. Mit Geschwindigkeit 4 oder weniger aufsetzen.',
   };
 
   @override

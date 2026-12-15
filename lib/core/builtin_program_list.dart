@@ -7,7 +7,9 @@ enum BuiltinProgramCategory {
   controlFlow,
   patterns,
   extended,
-  devices;
+  devices,
+  algorithms,
+  projects;
 
   /// Heading in the current language.
   String get label => tEditor.categoryName(this);
@@ -37,6 +39,13 @@ enum BuiltinProgramId {
   lcdCustomChar,
   ledSmiley,
   keypadEcho,
+  overflow,
+  binaryToDecimal,
+  caesarCipher,
+  bubbleSort,
+  codeLock,
+  guessNumber,
+  lunarLanding,
 }
 
 class BuiltinProgram {
@@ -171,6 +180,29 @@ ADD 0xF      ; 7 + 7 = 14
 ADD 0xF      ; 14 + 7 = 21
 OUT          ; Output 21
 HLT          ; Halt''',
+    ),
+
+    BuiltinProgram(
+      id: BuiltinProgramId.overflow,
+      category: BuiltinProgramCategory.arithmetic,
+      code: '''; 200 + 100 = 300, but a byte
+; only goes up to 255. The adder
+; keeps the low 8 bits: 44. The
+; 256 that does not fit sets the
+; carry flag.
+        LDA x         ; A = 200
+        ; A = 44, carry set
+        ADD y
+        OUT           ; 44, not 300
+        ; did a bit fall off?
+        JC  over
+        HLT
+        ; yes: 1 for the lost 256
+over:   LDI #1
+        OUT
+        HLT
+x:      .db 200
+y:      .db 100''',
     ),
   ];
 
@@ -544,6 +576,613 @@ zero:   .db 0''',
     ),
   ];
 
+  /// Classic algorithms on the Extended CPU, shown on the LCD or matrix.
+  static const List<BuiltinProgram> algorithmPrograms = [
+    BuiltinProgram(
+      id: BuiltinProgramId.binaryToDecimal,
+      category: BuiltinProgramCategory.algorithms,
+      mode: CpuMode.extended,
+      code: '''; A register holds bits, not
+; digits: to print 173, the
+; program must make the characters
+; "1", "7" and "3" itself.
+.equ LCD_CMD 1
+.equ LCD_DATA 2
+        LDI 0x38      ; 2 lines
+        OUT LCD_CMD
+        LDI 0x0C      ; display on
+        OUT LCD_CMD
+        LDI 0x01      ; clear
+        OUT LCD_CMD
+        LDA value
+        STA bits
+        ; line 1: bits, bit 7 first
+bit:    LDA bits
+        ; the top bit falls into C
+        SHL
+        STA bits      ; keeps flags
+        JC  one
+        LDI '0'
+        JMP show
+one:    LDI '1'
+show:   OUT LCD_DATA
+        LDA count
+        SBI 1
+        STA count
+        JNZ bit
+        ; line 2: the decimal digits
+        LDI 0xC0
+        OUT LCD_CMD
+        LDA value
+        CALL print3
+        ; the display shows it too
+        LDA value
+        OUT
+        HLT
+
+; Writes A (0-255) as 3 digits:
+; how many 100s fit, how many 10s,
+; then what is left.
+print3: STA n
+        LDI 100
+        STA div
+        CALL digit
+        LDI 10
+        STA div
+        CALL digit
+        LDA n         ; units
+        ADI '0'
+        OUT LCD_DATA
+        RET
+        ; count in ASCII from '0'
+digit:  LDI '0'
+        STA ch
+dloop:  LDA n
+        ; C: n < div, no more fit
+        CMP div
+        JC  dout
+        SUB div
+        STA n
+        LDA ch
+        ADI 1
+        STA ch
+        JMP dloop
+dout:   LDA ch
+        OUT LCD_DATA
+        RET
+
+; try 0, 255 or 0b11110000
+value:  .db 173
+bits:   .db 0
+count:  .db 8
+n:      .db 0
+div:    .db 0
+ch:     .db 0''',
+    ),
+    BuiltinProgram(
+      id: BuiltinProgramId.caesarCipher,
+      category: BuiltinProgramCategory.algorithms,
+      mode: CpuMode.extended,
+      code: '''; Caesar's cipher: each letter
+; moves "key" places on, and Z
+; wraps round to A. Letters are
+; numbers (A = 65), so encrypting
+; is an addition. The loop runs
+; twice: key 0 for the message on
+; line 1, then key2 for line 2.
+.equ LCD_CMD 1
+.equ LCD_DATA 2
+        LDI 0x38      ; 2 lines
+        OUT LCD_CMD
+        LDI 0x0C      ; display on
+        OUT LCD_CMD
+        LDI 0x01      ; clear
+        OUT LCD_CMD
+        LDI 0
+        STA key
+again:  LDI msg
+        STA ptr
+loop:   LDB ptr
+        LDA [B]
+        CMP zero      ; end?
+        JZ  eol
+        ; C: below 'A', not a letter
+        CMP capA
+        JC  put
+        ; no C: past 'Z', no letter
+        CMP afterZ
+        JNC put
+        ADD key       ; shift it
+        ; still a letter?
+        CMP afterZ
+        JC  put
+        ; past Z: wrap round to A
+        SBI 26
+put:    OUT LCD_DATA
+        LDA ptr
+        ADI 1
+        STA ptr
+        JMP loop
+eol:    LDA key
+        CMP zero
+        ; line 2 written too: stop
+        JNZ done
+        ; line 2, with the real key
+        LDI 0xC0
+        OUT LCD_CMD
+        LDA key2
+        STA key
+        JMP again
+done:   HLT
+
+; 1-25; 23 undoes a shift of 3
+key2:   .db 3
+key:    .db 0
+ptr:    .db 0
+zero:   .db 0
+capA:   .db 'A'
+afterZ: .db 91        ; 'Z' + 1
+msg:    .db "VENI VIDI VICI", 0''',
+    ),
+    BuiltinProgram(
+      id: BuiltinProgramId.bubbleSort,
+      category: BuiltinProgramCategory.algorithms,
+      mode: CpuMode.extended,
+      code: '''.equ ROW 3
+.equ PIXELS 4
+; Bubble sort: swap neighbours
+; that are out of order; repeat
+; until a pass swaps nothing.
+; LDA [B] reads list[i], but there
+; is no STA [B] to write it. Code
+; and data share the same RAM, so
+; the program writes the address
+; into its own STA: watch st1 and
+; st2 change in the RAM panel.
+        CALL draw
+pass:   LDI 0
+        STA swapped
+        LDI list
+        STA p         ; p: list[i]
+        LDI 7         ; 7 pairs
+        STA left
+pair:   LDA p
+        ADI 1
+        STA q         ; q: list[i+1]
+        LDB p
+        LDA [B]
+        STA x
+        LDB q
+        LDA [B]
+        STA y
+        ; C: y < x, out of order
+        CMP x
+        JNC next
+        ; patch the two STAs below
+        LDA p
+        STA st1+1
+        LDA q
+        STA st2+1
+        LDA y
+st1:    STA 0         ; list[i] = y
+        LDA x
+        ; list[i+1] = x
+st2:    STA 0
+        LDI 1
+        STA swapped
+        CALL draw
+next:   LDA q
+        STA p
+        LDA left
+        SBI 1
+        STA left
+        JNZ pair
+        ; sorted once a pass swaps
+        ; nothing
+        LDA swapped
+        CMP zero
+        JNZ pass
+        HLT
+
+; Draws list[i] as a bar of that
+; many LEDs on row i.
+draw:   LDI 0
+        OUT ROW
+        LDI list
+        STA dp
+        LDI 8
+        STA rows
+dnext:  LDB dp
+        LDA [B]       ; 1-8
+        ; index the bar shapes
+        ADI bars
+        STA t
+        LDB t
+        LDA [B]
+        ; then the next row
+        OUT PIXELS
+        LDA dp
+        ADI 1
+        STA dp
+        LDA rows
+        SBI 1
+        STA rows
+        JNZ dnext
+        RET
+
+list:   .db 5, 2, 8, 1, 7, 3, 6, 4
+bars:   .db 0, 0x80, 0xC0, 0xE0, 0xF0, 0xF8, 0xFC, 0xFE, 0xFF
+p:      .db 0
+q:      .db 0
+x:      .db 0
+y:      .db 0
+left:   .db 0
+swapped: .db 0
+dp:     .db 0
+rows:   .db 0
+t:      .db 0
+zero:   .db 0''',
+    ),
+  ];
+
+  /// Larger programs that combine the devices: keypad, LCD, matrix.
+  static const List<BuiltinProgram> projectPrograms = [
+    BuiltinProgram(
+      id: BuiltinProgramId.codeLock,
+      category: BuiltinProgramCategory.projects,
+      mode: CpuMode.extended,
+      code: '''; A door lock. After a wrong digit
+; it reads all four anyway, then
+; only says WRONG CODE: a burglar
+; never learns which digit was
+; wrong, so needs up to 10000
+; tries, not 40. Stars hide the
+; digits from onlookers.
+.equ LCD_CMD 1
+.equ LCD_DATA 2
+.equ KEYPAD 5
+        LDI 0x38      ; 2 lines
+        OUT LCD_CMD
+        LDI 0x0C      ; display on
+        OUT LCD_CMD
+start:  LDI 0x01      ; clear
+        OUT LCD_CMD
+        LDI prompt
+        CALL print
+        ; p: the digit expected next
+        LDI secret
+        STA p
+        LDI 4
+        STA left
+        LDI 0
+        STA wrong
+key:    IN  KEYPAD
+        CMP zero
+        JZ  key       ; no key yet
+        STA k
+        LDB p
+        LDA [B]       ; expected
+        CMP k
+        JZ  same
+        ; note it, but carry on
+        LDI 1
+        STA wrong
+        ; never show the digit
+same:   LDI '*'
+        OUT LCD_DATA
+        LDA p
+        ADI 1
+        STA p
+        LDA left
+        SBI 1
+        STA left
+        JNZ key
+        ; the verdict, on line 2
+        LDI 0xC0
+        OUT LCD_CMD
+        LDA wrong
+        CMP zero
+        JNZ denied
+        LDI opened
+        JMP say
+denied: LDI refused
+say:    CALL print
+        ; any key: try again
+wait:   IN  KEYPAD
+        CMP zero
+        JZ  wait
+        JMP start
+
+; Writes the string at the
+; address in A, up to its 0.
+print:  STA ptr
+ploop:  LDB ptr
+        LDA [B]
+        CMP zero      ; end?
+        JZ  pend
+        OUT LCD_DATA
+        LDA ptr
+        ADI 1
+        STA ptr
+        JMP ploop
+pend:   RET
+
+; change the code here
+secret: .db "1969"
+prompt: .db "CODE: ", 0
+opened: .db "OPEN", 0
+refused: .db "WRONG CODE", 0
+p:      .db 0
+left:   .db 0
+wrong:  .db 0
+k:      .db 0
+ptr:    .db 0
+zero:   .db 0''',
+    ),
+    BuiltinProgram(
+      id: BuiltinProgramId.guessNumber,
+      category: BuiltinProgramCategory.projects,
+      mode: CpuMode.extended,
+      code: '''; A CPU has no dice. While PRESS
+; A KEY shows, it counts 1, 2 ...
+; 99 over and over, very fast,
+; and stops when you press: your
+; reaction time picks the number.
+; Try 50, then 25 or 75 ...: each
+; guess halves the range, so 7
+; guesses always do (2^7 = 128).
+; That is binary search.
+.equ LCD_CMD 1
+.equ LCD_DATA 2
+.equ KEYPAD 5
+        LDI 0x38      ; 2 lines
+        OUT LCD_CMD
+        LDI 0x0C      ; display on
+        OUT LCD_CMD
+        LDI 0x01      ; clear
+        OUT LCD_CMD
+        LDI press
+        CALL print
+        ; secret: 1, 2 ... 99, 1 ...
+seed:   LDA secret
+        ADI 1
+        STA secret
+        CMP hundred
+        JNZ poll
+        LDI 1
+        STA secret
+poll:   IN  KEYPAD
+        CMP zero
+        ; no key yet: keep counting
+        JZ  seed
+        LDI 0x01      ; clear
+        OUT LCD_CMD
+        LDI ask
+        CALL print
+        ; cursor: line 1, column 12
+guess:  LDI 0x8C
+        OUT LCD_CMD
+        CALL getdig   ; tens: t
+        SHL           ; 2t
+        STA g
+        SHL
+        SHL           ; 8t
+        ADD g         ; 10t
+        STA g
+        CALL getdig   ; units
+        ADD g
+        STA g         ; the guess
+        ; the answer, on line 2
+        LDI 0xC0
+        OUT LCD_CMD
+        LDA g
+        CMP secret
+        JZ  found
+        ; C: guess < secret
+        JC  higher
+        LDI lower
+        JMP say
+higher: LDI up
+say:    CALL print
+        JMP guess
+found:  LDI win
+        CALL print
+        HLT
+
+; Waits for a digit key, shows it
+; and returns 0-9 in A. SBI '0'
+; turns '0'-'9' into 0-9. No key
+; (0) or any other key gives 10 or
+; more, as bytes wrap round: one
+; CMP rejects them all.
+getdig: IN  KEYPAD
+        SBI '0'
+        CMP ten
+        JNC getdig
+        STA dg
+        ADI '0'
+        OUT LCD_DATA
+        LDA dg
+        RET
+
+; Writes the string at the
+; address in A, up to its 0.
+print:  STA ptr
+ploop:  LDB ptr
+        LDA [B]
+        CMP zero      ; end?
+        JZ  pend
+        OUT LCD_DATA
+        LDA ptr
+        ADI 1
+        STA ptr
+        JMP ploop
+pend:   RET
+
+press:  .db "PRESS A KEY", 0
+ask:    .db "GUESS 1-99: ", 0
+up:     .db "HIGHER", 0
+lower:  .db "LOWER ", 0
+win:    .db "FOUND IT!", 0
+secret: .db 0
+hundred: .db 100
+ten:    .db 10
+g:      .db 0
+dg:     .db 0
+ptr:    .db 0
+zero:   .db 0''',
+    ),
+    BuiltinProgram(
+      id: BuiltinProgramId.lunarLanding,
+      category: BuiltinProgramCategory.projects,
+      mode: CpuMode.extended,
+      code: '''; 20 July 1969: the Eagle descends
+; to the Moon. Line 1: H (height),
+; V (falling speed), F (fuel).
+; Each turn, press a burn 0-9:
+;   speed = speed + 2 - burn
+;   (never below 0: you hover)
+;   height = height - speed
+; Land at speed 4 or less. Fuel 40
+; is enough if you wait before
+; braking. The Apollo computer ran
+; its landing loop every 2 s.
+.equ LCD_CMD 1
+.equ LCD_DATA 2
+.equ KEYPAD 5
+.equ GRAVITY 2
+        LDI 0x38      ; 2 lines
+        OUT LCD_CMD
+        LDI 0x0C      ; display on
+        OUT LCD_CMD
+turn:   LDI 0x01      ; clear
+        OUT LCD_CMD
+        ; line 1: H120 V010 F040
+        LDI 'H'
+        OUT LCD_DATA
+        LDA alt
+        CALL print3
+        LDI 0x20      ; a space
+        OUT LCD_DATA
+        LDI 'V'
+        OUT LCD_DATA
+        LDA vel
+        CALL print3
+        LDI 0x20      ; a space
+        OUT LCD_DATA
+        LDI 'F'
+        OUT LCD_DATA
+        LDA fuel
+        CALL print3
+        LDI 0xC0      ; line 2
+        OUT LCD_CMD
+        LDI ask
+        CALL print
+        ; burn = key - '0'. No key,
+        ; or not a digit: ask again
+key:    IN  KEYPAD
+        SBI '0'
+        CMP ten
+        JNC key
+        STA burn
+        CMP fuel      ; C: burn<fuel
+        JC  fuelok
+        ; no more than what is left
+        LDA fuel
+        STA burn
+fuelok: LDA fuel
+        SUB burn
+        STA fuel
+        ; speed + gravity - burn
+        LDA vel
+        ADI GRAVITY
+        SUB burn
+        JNC fly
+        ; braked too hard: hover
+        LDI 0
+fly:    STA vel
+        LDA alt
+        SUB vel       ; height
+        STA alt
+        JC  down      ; below 0
+        JZ  down      ; or 0
+        JMP turn
+down:   LDI 0xC0
+        OUT LCD_CMD
+        LDA vel
+        CMP safe      ; C: speed<5
+        JC  landed
+        LDI crash
+        CALL print
+        LDA vel
+        CALL print3
+        HLT
+landed: LDI eagle
+        CALL print
+        HLT
+
+; Writes the string at the
+; address in A, up to its 0.
+print:  STA ptr
+ploop:  LDB ptr
+        LDA [B]
+        CMP zero      ; end?
+        JZ  pend
+        OUT LCD_DATA
+        LDA ptr
+        ADI 1
+        STA ptr
+        JMP ploop
+pend:   RET
+
+; Writes A (0-255) as 3 digits:
+; how many 100s fit, how many 10s,
+; then what is left.
+print3: STA n
+        LDI 100
+        STA div
+        CALL digit
+        LDI 10
+        STA div
+        CALL digit
+        LDA n         ; units
+        ADI '0'
+        OUT LCD_DATA
+        RET
+        ; count in ASCII from '0'
+digit:  LDI '0'
+        STA ch
+dloop:  LDA n
+        ; C: n < div, no more fit
+        CMP div
+        JC  dout
+        SUB div
+        STA n
+        LDA ch
+        ADI 1
+        STA ch
+        JMP dloop
+dout:   LDA ch
+        OUT LCD_DATA
+        RET
+
+ask:    .db "BURN 0-9?", 0
+eagle:  .db "EAGLE HAS LANDED", 0
+crash:  .db "CRASH! SPEED ", 0
+alt:    .db 120
+vel:    .db 10
+fuel:   .db 40
+burn:   .db 0
+safe:   .db 5
+ten:    .db 10
+n:      .db 0
+div:    .db 0
+ch:     .db 0
+ptr:    .db 0
+zero:   .db 0''',
+    ),
+  ];
+
   static const List<BuiltinProgram> all = [
     ...beginnerPrograms,
     ...arithmeticPrograms,
@@ -551,6 +1190,8 @@ zero:   .db 0''',
     ...patternsPrograms,
     ...extendedPrograms,
     ...devicePrograms,
+    ...algorithmPrograms,
+    ...projectPrograms,
   ];
 
   static List<BuiltinProgram> getByCategory(BuiltinProgramCategory category) {

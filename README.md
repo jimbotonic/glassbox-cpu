@@ -145,6 +145,7 @@ Like the real HD44780, the LCD starts with its display off: send `0x38` and `0x0
 Each line is `[label:] [instruction | directive] [; comment]`.
 
 - **Operands** may be decimal, hex (`0x1F`), binary (`0b1010`), a character (`'A'`), or a label or constant name. A leading `#` is optional.
+- A label or constant name may take an **offset**: `table+2`, `patch+1` (the operand byte of the instruction labelled `patch`).
 - **Labels** (`loop:`) name the address of the next instruction or data byte.
 - **`.equ NAME value`** defines a named constant.
 - **`.db`** places data bytes: values, labels, strings (`"Hello"`) or characters.
@@ -171,11 +172,13 @@ one:   .db 1       ; Constant 1
 | Category       | Programs                                                                                          |
 | -------------- | ------------------------------------------------------------------------------------------------- |
 | Beginner       | Counter (0–255), Binary Blinker                                                                   |
-| Arithmetic     | Fibonacci Sequence, Powers of 2, Triangle Numbers, Square Numbers, Multiplication (7 × 3)         |
+| Arithmetic     | Fibonacci Sequence, Powers of 2, Triangle Numbers, Square Numbers, Multiplication (7 × 3), Overflow (200 + 100) |
 | Control Flow   | Countdown from 10, Countdown (labels & data)                                                      |
 | Patterns       | Even Numbers, Multiples of 5, Alternating Pattern                                                 |
 | Extended CPU   | Countdown (immediates & JNZ), Hello (string with LDA [B]), Stack reverse (PUSH / POP), Multiply (CALL, shifts, AND), Bouncing bit (SHL / SHR) |
 | I/O devices    | LCD: Hello, world · LCD: custom character · LED matrix: smiley · Keypad echo                      |
+| Algorithms     | Binary to decimal (LCD) · Caesar cipher (LCD) · Bubble sort (self-modifying)                      |
+| Games & projects | Code lock (keypad) · Guess the number (keypad) · Lunar landing (Apollo 11)                      |
 
 ## Real Hardware
 
