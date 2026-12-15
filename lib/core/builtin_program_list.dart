@@ -87,7 +87,15 @@ class BuiltinProgramList {
     BuiltinProgram(
       id: BuiltinProgramId.counter,
       category: BuiltinProgramCategory.beginner,
-      code: '''LDI #0       ; Start at 0
+      code: '''; CONCEPTS: loop, variable in RAM,
+;   8-bit wrap-around
+; SKILLS: read-modify-write with
+;   LDA, ADD, STA; leave a loop
+;   with JZ
+; TRY: count by 3: when does it
+;   stop now, and why?
+;
+LDI #0       ; Start at 0
 STA 0xF      ; Store in RAM
 LDI #1       ; Increment = 1
 STA 0xE      ; Store increment
@@ -103,7 +111,13 @@ HLT          ; Halt''',
     BuiltinProgram(
       id: BuiltinProgramId.binaryBlinker,
       category: BuiltinProgramCategory.beginner,
-      code: '''LDI #0       ; Load 0
+      code: '''; CONCEPTS: endless loop, output
+; SKILLS: load a constant (LDI),
+;   show it (OUT), jump back (JMP)
+; TRY: blink 5 and 10 (0101 and
+;   1010): watch the bits swap
+;
+LDI #0       ; Load 0
 OUT          ; Output
 LDI #1       ; Load 1
 OUT          ; Output
@@ -115,7 +129,15 @@ JMP 0x0      ; Loop''',
     BuiltinProgram(
       id: BuiltinProgramId.fibonacci,
       category: BuiltinProgramCategory.arithmetic,
-      code: '''LDI #0       ; a = 0
+      code: '''; CONCEPTS: sequence, temporary
+;   variable, overflow
+; SKILLS: keep two numbers in RAM
+;   and move them along with a
+;   temp
+; TRY: start with 0 and 2: what do
+;   you notice?
+;
+LDI #0       ; a = 0
 STA 0xE      ; Store a
 LDI #1       ; b = 1
 STA 0xF      ; Store b
@@ -133,7 +155,15 @@ JMP 0x4      ; Loop''',
     BuiltinProgram(
       id: BuiltinProgramId.powersOf2,
       category: BuiltinProgramCategory.arithmetic,
-      code: '''LDI #1       ; Start with 1
+      code: '''; CONCEPTS: doubling, binary place
+;   values
+; SKILLS: double a number by
+;   adding it to itself; stop when
+;   it wraps
+; TRY: show the powers of 3. Why
+;   does it never stop?
+;
+LDI #1       ; Start with 1
 STA 0xF      ; Store
 LDA 0xF      ; Load
 OUT          ; Output
@@ -147,7 +177,14 @@ HLT          ; Halt''',
     BuiltinProgram(
       id: BuiltinProgramId.triangleNumbers,
       category: BuiltinProgramCategory.arithmetic,
-      code: '''LDI #1       ; Load 1
+      code: '''; CONCEPTS: running sum, two
+;   variables
+; SKILLS: add a growing n to a
+;   total
+; TRY: set the increment to 2:
+;   which numbers appear?
+;
+LDI #1       ; Load 1
 STA 0xD      ; Store inc
 STA 0xF      ; n = 1 (A is 1)
 LDI #0       ; sum = 0
@@ -165,7 +202,14 @@ JMP 0x5      ; Loop''',
     BuiltinProgram(
       id: BuiltinProgramId.squareNumbers,
       category: BuiltinProgramCategory.arithmetic,
-      code: '''LDI #2       ; inc = 2
+      code: '''; CONCEPTS: squares are sums of
+;   odd numbers: 1, 1+3, 1+3+5 ...
+; SKILLS: grow a step by 2 and add
+;   it up
+; TRY: start the odd number at 3:
+;   what comes out?
+;
+LDI #2       ; inc = 2
 STA 0xD      ; Store at 0xD
 LDI #1       ; odd = 1
 STA 0xE      ; Store at 0xE
@@ -183,7 +227,13 @@ JMP 0x5      ; Loop to addr 5''',
     BuiltinProgram(
       id: BuiltinProgramId.multiplication,
       category: BuiltinProgramCategory.arithmetic,
-      code: '''LDI #7       ; Load 7
+      code: '''; CONCEPTS: multiplying is adding
+;   again and again
+; SKILLS: add the same address
+;   several times
+; TRY: compute 7 x 5
+;
+LDI #7       ; Load 7
 STA 0xF      ; Store at 0xF
 ADD 0xF      ; 7 + 7 = 14
 ADD 0xF      ; 14 + 7 = 21
@@ -194,7 +244,14 @@ HLT          ; Halt''',
     BuiltinProgram(
       id: BuiltinProgramId.overflow,
       category: BuiltinProgramCategory.arithmetic,
-      code: '''; 200 + 100 = 300, but a byte
+      code: '''; CONCEPTS: 8-bit limit, carry
+;   flag
+; SKILLS: read a wrapped result;
+;   see ADD set the carry
+; TRY: find two numbers whose sum
+;   shows 0
+;
+; 200 + 100 = 300, but a byte
 ; only goes up to 255. The adder
 ; keeps the low 8 bits: 44. The
 ; 256 that does not fit sets the
@@ -219,7 +276,13 @@ y:      .db 100''',
     BuiltinProgram(
       id: BuiltinProgramId.countdown,
       category: BuiltinProgramCategory.controlFlow,
-      code: '''LDI #10      ; Start at 10
+      code: '''; CONCEPTS: decrement, zero flag
+; SKILLS: SUB, then JZ to leave
+;   the loop
+; TRY: count down by 2 from 11:
+;   what goes wrong, and why?
+;
+LDI #10      ; Start at 10
 STA 0xF      ; Store
 LDI #1       ; dec = 1
 STA 0xE      ; Store
@@ -235,7 +298,14 @@ HLT          ; Halt''',
     BuiltinProgram(
       id: BuiltinProgramId.countdownLabels,
       category: BuiltinProgramCategory.controlFlow,
-      code: '''; Labels replace raw addresses
+      code: '''; CONCEPTS: labels, named
+;   constants, data
+; SKILLS: name addresses with
+;   labels; .equ and .db
+; TRY: count from 15 by changing
+;   one line
+;
+; Labels replace raw addresses
 .equ START 10 ; Named constant
 
 loop:  LDA count   ; Load counter
@@ -255,7 +325,13 @@ one:   .db 1       ; Constant 1''',
     BuiltinProgram(
       id: BuiltinProgramId.evenNumbers,
       category: BuiltinProgramCategory.patterns,
-      code: '''LDI #0       ; Start at 0
+      code: '''; CONCEPTS: arithmetic sequence
+; SKILLS: change the step to
+;   change the sequence
+; TRY: show the odd numbers. Does
+;   it still stop?
+;
+LDI #0       ; Start at 0
 STA 0xF      ; Store
 LDI #2       ; inc = 2
 STA 0xE      ; Store
@@ -271,7 +347,14 @@ HLT          ; Halt''',
     BuiltinProgram(
       id: BuiltinProgramId.multiplesOf5,
       category: BuiltinProgramCategory.patterns,
-      code: '''LDI #0       ; Start at 0
+      code: '''; CONCEPTS: carry flag as a stop
+;   signal
+; SKILLS: JC leaves the loop when
+;   a sum passes 255
+; TRY: multiples of 7: which is
+;   the last one shown?
+;
+LDI #0       ; Start at 0
 STA 0xF      ; Store
 LDI #5       ; inc = 5
 STA 0xE      ; Store
@@ -287,7 +370,11 @@ HLT          ; Halt''',
     BuiltinProgram(
       id: BuiltinProgramId.alternating,
       category: BuiltinProgramCategory.patterns,
-      code: '''LDI #10      ; Load 10
+      code: '''; CONCEPTS: pattern, endless loop
+; SKILLS: output values in turn
+; TRY: cycle through three values
+;
+LDI #10      ; Load 10
 OUT          ; Output
 LDI #5       ; Load 5
 OUT          ; Output
@@ -300,7 +387,14 @@ JMP 0x0      ; Loop''',
       id: BuiltinProgramId.countdownImmediates,
       category: BuiltinProgramCategory.extended,
       mode: CpuMode.extended,
-      code: '''; Extended CPU: 8-bit immediates
+      code: '''; CONCEPTS: two-byte instructions,
+;   immediate values
+; SKILLS: SBI and JNZ; the operand
+;   byte after the opcode
+; TRY: count down from 100 in
+;   steps of 10
+;
+; Extended CPU: 8-bit immediates
 ; and two-byte instructions
         ; Opcode byte + value byte
         LDI 10        ; A = 10
@@ -314,7 +408,13 @@ loop:   OUT           ; Show A
       id: BuiltinProgramId.hello,
       category: BuiltinProgramCategory.extended,
       mode: CpuMode.extended,
-      code: '''; Extended CPU: an indexed load
+      code: '''; CONCEPTS: strings in memory,
+;   pointer, 0 as end marker
+; SKILLS: indexed load LDA [B];
+;   CMP to test; move a pointer
+; TRY: write your own name
+;
+; Extended CPU: an indexed load
 ; walks a string
         ; B = next char's address
 loop:   LDB ptr
@@ -339,7 +439,13 @@ msg:    .db "HELLO", 0''',
       id: BuiltinProgramId.stackReverse,
       category: BuiltinProgramCategory.extended,
       mode: CpuMode.extended,
-      code: '''; Extended CPU: the stack grows
+      code: '''; CONCEPTS: stack (last in, first
+;   out), stack pointer
+; SKILLS: PUSH and POP reverse a
+;   sequence
+; TRY: reverse five values
+;
+; Extended CPU: the stack grows
 ; down from 0xFF
         LDI 1
         ; RAM[SP] = A, SP = SP - 1
@@ -362,7 +468,15 @@ msg:    .db "HELLO", 0''',
       id: BuiltinProgramId.multiply,
       category: BuiltinProgramCategory.extended,
       mode: CpuMode.extended,
-      code: '''; Extended CPU: a subroutine,
+      code: '''; CONCEPTS: subroutine,
+;   shift-and-add multiplication,
+;   bit masks
+; SKILLS: CALL and RET; SHL and
+;   SHR; AND to test a bit
+; TRY: compute 15 x 17. Why does
+;   16 x 16 give 0?
+;
+; Extended CPU: a subroutine,
 ; shifts and masks
         ; Push return address, jump
         CALL multiply
@@ -404,7 +518,12 @@ one:    .db 1''',
       id: BuiltinProgramId.bouncingBit,
       category: BuiltinProgramCategory.extended,
       mode: CpuMode.extended,
-      code: '''; Extended CPU: shifts move a bit;
+      code: '''; CONCEPTS: bit shifts, carry
+; SKILLS: SHL and SHR; JNC to spot
+;   the edge
+; TRY: bounce two lit bits
+;
+; Extended CPU: shifts move a bit;
 ; the carry says when it fell off
 start:  LDI 1
 left:   OUT
@@ -426,7 +545,14 @@ right:  OUT
       id: BuiltinProgramId.lcdHello,
       category: BuiltinProgramCategory.devices,
       mode: CpuMode.extended,
-      code: '''; Text LCD: port 1 takes commands,
+      code: '''; CONCEPTS: device on a port,
+;   commands and data, start-up
+; SKILLS: OUT to a port; set up an
+;   HD44780 LCD
+; TRY: write on line 2 too (cursor
+;   0xC0)
+;
+; Text LCD: port 1 takes commands,
 ; port 2 characters
 .equ LCD_CMD 1
 .equ LCD_DATA 2
@@ -469,7 +595,14 @@ msg:     .db "Hello, world!\\nGlassBox CPU", 0''',
       id: BuiltinProgramId.lcdCustomChar,
       category: BuiltinProgramCategory.devices,
       mode: CpuMode.extended,
-      code: '''; Custom LCD character: 8 rows
+      code: '''; CONCEPTS: bitmaps, character
+;   generator memory
+; SKILLS: draw 5 x 8 pixels row by
+;   row, one byte each
+; TRY: draw a heart, or an icon of
+;   your own
+;
+; Custom LCD character: 8 rows
 ; of 5 pixels in CGRAM
 .equ LCD_CMD 1
 .equ LCD_DATA 2
@@ -524,7 +657,15 @@ msg:    .db "I ", 0, " CPU", 0xFF''',
       id: BuiltinProgramId.ledSmiley,
       category: BuiltinProgramCategory.devices,
       mode: CpuMode.extended,
-      code: '''; LED matrix: port 3 selects a row,
+      code: '''; CONCEPTS: pixels are bits,
+;   tables
+; SKILLS: write rows in binary
+;   (0b...); walk a table with LDA
+;   [B]
+; TRY: draw a sad face, or your
+;   initial
+;
+; LED matrix: port 3 selects a row,
 ; port 4 lights it
 .equ ROW 3
 .equ PIXELS 4
@@ -555,7 +696,14 @@ face:   .db 0b00111100, 0b01000010, 0b10100101, 0b10000001
       id: BuiltinProgramId.keypadEcho,
       category: BuiltinProgramCategory.devices,
       mode: CpuMode.extended,
-      code: '''; Keypad on port 5: IN gives the
+      code: '''; CONCEPTS: input, polling, ASCII
+;   codes
+; SKILLS: IN; CMP to test; send a
+;   key to the LCD
+; TRY: clear the screen when # is
+;   pressed
+;
+; Keypad on port 5: IN gives the
 ; ASCII code of the last key
 ; pressed, once, or 0 when no key
 ; is waiting.
@@ -591,7 +739,13 @@ zero:   .db 0''',
       id: BuiltinProgramId.timerPolling,
       category: BuiltinProgramCategory.timer,
       mode: CpuMode.extended,
-      code: '''; Count to 5, one step every
+      code: '''; CONCEPTS: hardware timer,
+;   polling, busy waiting
+; SKILLS: STT and LDT; a wait
+;   loop; which loads set flags
+; TRY: count to 10, twice as fast
+;
+; Count to 5, one step every
 ; 20 cycles, by polling the timer
 loop:   LDI 20
         STT           ; timer = 20
@@ -614,7 +768,14 @@ five:   .db 5''',
       category: BuiltinProgramCategory.timer,
       mode: CpuMode.extended,
       interrupts: true,
-      code: '''; Every 40 cycles the timer calls
+      code: '''; CONCEPTS: interrupts, handler,
+;   vector, saving state
+; SKILLS: EI, .org, save and
+;   restore A, RTI
+; TRY: halve the delay: does work
+;   count less?
+;
+; Every 40 cycles the timer calls
 ; tick; the main loop counts on
 start:  LDA delay
         STT           ; timer = 40
@@ -643,7 +804,15 @@ saveA:  .db 0''',
       category: BuiltinProgramCategory.timer,
       mode: CpuMode.extended,
       interrupts: true,
-      code: '''; The main loop counts; a key
+      code: '''; CONCEPTS: event-driven input,
+;   per-device interrupt enable
+; SKILLS: OUT 5 enables it; jump
+;   over the vectors; IN ends the
+;   request
+; TRY: also show each key on the
+;   display
+;
+; The main loop counts; a key
 ; press calls the handler at
 ; 0x14, which writes the key on
 ; the LCD
@@ -682,7 +851,14 @@ saveA:  .db 0''',
       id: BuiltinProgramId.binaryToDecimal,
       category: BuiltinProgramCategory.algorithms,
       mode: CpuMode.extended,
-      code: '''; A register holds bits, not
+      code: '''; CONCEPTS: binary and decimal,
+;   digits as ASCII, division by
+;   subtraction
+; SKILLS: subtract 100s, then 10s;
+;   add 48 to make a digit
+; TRY: leave out the leading zeros
+;
+; A register holds bits, not
 ; digits: to print 173, the
 ; program must make the characters
 ; "1", "7" and "3" itself.
@@ -763,7 +939,14 @@ ch:     .db 0''',
       id: BuiltinProgramId.caesarCipher,
       category: BuiltinProgramCategory.algorithms,
       mode: CpuMode.extended,
-      code: '''; Caesar's cipher: each letter
+      code: '''; CONCEPTS: letters are numbers,
+;   wrapping round, cryptography
+; SKILLS: shift a letter; wrap
+;   past Z; loop over a string
+; TRY: decode a message with key
+;   23
+;
+; Caesar's cipher: each letter
 ; moves "key" places on, and Z
 ; wraps round to A. Letters are
 ; numbers (A = 65), so encrypting
@@ -828,7 +1011,16 @@ msg:    .db "VENI VIDI VICI", 0''',
       id: BuiltinProgramId.bubbleSort,
       category: BuiltinProgramCategory.algorithms,
       mode: CpuMode.extended,
-      code: '''.equ ROW 3
+      code: '''; CONCEPTS: sorting,
+;   self-modifying code, code and
+;   data share RAM
+; SKILLS: nested loops; swap
+;   neighbours; patch the operand
+;   of an STA
+; TRY: sort from largest to
+;   smallest
+;
+.equ ROW 3
 .equ PIXELS 4
 ; Bubble sort: swap neighbours
 ; that are out of order; repeat
@@ -931,7 +1123,14 @@ zero:   .db 0''',
       id: BuiltinProgramId.codeLock,
       category: BuiltinProgramCategory.projects,
       mode: CpuMode.extended,
-      code: '''; A door lock. After a wrong digit
+      code: '''; CONCEPTS: security, state,
+;   information leaks
+; SKILLS: read four keys; compare
+;   to a secret; hide the input
+; TRY: change the code, and lock
+;   after three tries
+;
+; A door lock. After a wrong digit
 ; it reads all four anyway, then
 ; only says WRONG CODE: a burglar
 ; never learns which digit was
@@ -1023,7 +1222,15 @@ zero:   .db 0''',
       id: BuiltinProgramId.guessNumber,
       category: BuiltinProgramCategory.projects,
       mode: CpuMode.extended,
-      code: '''; A CPU has no dice. While PRESS
+      code: '''; CONCEPTS: randomness from
+;   timing, binary search
+; SKILLS: count until a key;
+;   compare and say HIGHER or
+;   LOWER
+; TRY: count 1-63: how many
+;   guesses are enough now?
+;
+; A CPU has no dice. While PRESS
 ; A KEY shows, it counts 1, 2 ...
 ; 99 over and over, very fast,
 ; and stops when you press: your
@@ -1136,7 +1343,15 @@ zero:   .db 0''',
       id: BuiltinProgramId.lunarLanding,
       category: BuiltinProgramCategory.projects,
       mode: CpuMode.extended,
-      code: '''; 20 July 1969: the Eagle descends
+      code: '''; CONCEPTS: simulation (speed,
+;   gravity), game loop, Apollo 11
+; SKILLS: update the state each
+;   turn; stop at 0; test win and
+;   lose
+; TRY: land with the most fuel
+;   left
+;
+; 20 July 1969: the Eagle descends
 ; to the Moon. Line 1: H (height),
 ; V (falling speed), F (fuel).
 ; Each turn, press a burn 0-9:
