@@ -29,6 +29,9 @@ class CPULayout extends StatelessWidget {
   final bool isRunning;
   final double clockSpeed;
 
+  /// Clock time since the last reset, in seconds.
+  final double elapsed;
+
   // View
   final bool detailedView;
 
@@ -69,6 +72,7 @@ class CPULayout extends StatelessWidget {
     required this.clockHigh,
     required this.isRunning,
     required this.clockSpeed,
+    required this.elapsed,
     required this.detailedView,
     required this.highlightAddress,
     required this.onClockToggle,
@@ -131,6 +135,9 @@ class CPULayout extends StatelessWidget {
             halted: halted,
             speed: clockSpeed,
             onSpeedChanged: onClockSpeedChanged,
+            cycles: cpu.cycles,
+            instructions: cpu.instructions,
+            elapsed: elapsed,
             onStepBack: onStepBack,
             onStep: halted ? null : onClockSingleStep,
             onInstructionStep: halted ? null : onClockInstructionStep,

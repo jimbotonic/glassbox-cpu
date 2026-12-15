@@ -148,6 +148,12 @@ const List<ManualChapter> manualFr = [
           'De 0,25 à 1000 cycles par seconde. À 2 Hz, c’est assez lent pour '
               'suivre.',
         ],
+        [
+          'Cycles · Instructions · Durée',
+          'Comptés depuis le dernier Reset. La durée est celle de l’horloge : '
+              'chaque cycle compte une période à la vitesse où il a tourné. '
+              'Le pas en arrière les défait aussi.',
+        ],
       ],
     ),
     ManualHeading('Cycles et instructions'),

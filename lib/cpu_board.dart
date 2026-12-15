@@ -22,7 +22,11 @@ class CPUBoard extends StatefulWidget {
 }
 
 /// A state saved before a step, for step-back.
-typedef _HistoryEntry = ({CpuSnapshot snapshot, int outputCount});
+typedef _HistoryEntry = ({
+  CpuSnapshot snapshot,
+  int outputCount,
+  double elapsed,
+});
 
 class _CPUBoardState extends State<CPUBoard> {
   final Cpu cpu = Cpu();
@@ -57,6 +61,10 @@ class _CPUBoardState extends State<CPUBoard> {
 
   /// Every value written to the output register since the last reset.
   final List<int> outputs = [];
+
+  /// Clock time since the last reset, in seconds: each cycle counts one
+  /// clock period at the speed it ran at, whether run or stepped.
+  double elapsed = 0;
 
   // View
   bool detailedView = true;
@@ -93,6 +101,7 @@ class _CPUBoardState extends State<CPUBoard> {
     _stopClock();
     history.clear();
     outputs.clear();
+    elapsed = 0;
   }
 
   void _onAssemble(AssemblyResult? result) {
@@ -212,9 +221,15 @@ class _CPUBoardState extends State<CPUBoard> {
 
   /// Saves the state for step-back, then runs [advance] on the CPU.
   void _advance(void Function() advance) {
-    history.add((snapshot: cpu.snapshot(), outputCount: outputs.length));
+    history.add((
+      snapshot: cpu.snapshot(),
+      outputCount: outputs.length,
+      elapsed: elapsed,
+    ));
     if (history.length > _historyLimit) history.removeAt(0);
+    final before = cpu.cycles;
     advance();
+    elapsed += (cpu.cycles - before) / clockSpeed;
   }
 
   void _onStepBack() {
@@ -224,6 +239,7 @@ class _CPUBoardState extends State<CPUBoard> {
       final entry = history.removeLast();
       cpu.restore(entry.snapshot);
       outputs.removeRange(entry.outputCount, outputs.length);
+      elapsed = entry.elapsed;
       clockHigh = false;
     });
   }
@@ -239,6 +255,7 @@ class _CPUBoardState extends State<CPUBoard> {
         clockHigh: clockHigh,
         isRunning: isRunning,
         clockSpeed: clockSpeed,
+        elapsed: elapsed,
         detailedView: detailedView,
         highlightAddress: _highlightAddress,
         onClockToggle: _onClockToggle,

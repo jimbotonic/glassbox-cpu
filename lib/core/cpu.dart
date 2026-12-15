@@ -80,6 +80,12 @@ class Cpu {
   /// RAM address of the instruction being executed, latched at T0.
   int instructionAddress = 0;
 
+  /// Clock cycles run since the last reset.
+  int cycles = 0;
+
+  /// Instructions completed since the last reset.
+  int instructions = 0;
+
   Opcode get currentOpcode => Opcode.decode(instructionRegister, _mode);
 
   /// Operand of the current instruction: the low nibble of IR in Classic
@@ -128,6 +134,8 @@ class Cpu {
     controlWord = 0;
     executedStep = null;
     instructionAddress = 0;
+    cycles = 0;
+    instructions = 0;
     io.reset();
 
     ram.fillRange(0, ramSize, 0);
@@ -168,6 +176,8 @@ class Cpu {
     executedStep = step;
 
     microStep = (stepCount != null && step + 1 >= stepCount) ? 0 : step + 1;
+    cycles++;
+    if (microStep == 0) instructions++;
   }
 
   /// True when the next [tick] starts a new instruction (T0) at
@@ -200,6 +210,8 @@ class Cpu {
     controlWord = s._controlWord;
     executedStep = s._executedStep;
     instructionAddress = s._instructionAddress;
+    cycles = s._cycles;
+    instructions = s._instructions;
   }
 
   /// Runs the remaining micro-steps of the current instruction; from T0
@@ -332,7 +344,9 @@ class CpuSnapshot {
       _microStep = cpu.microStep,
       _controlWord = cpu.controlWord,
       _executedStep = cpu.executedStep,
-      _instructionAddress = cpu.instructionAddress;
+      _instructionAddress = cpu.instructionAddress,
+      _cycles = cpu.cycles,
+      _instructions = cpu.instructions;
 
   final List<int> _ram;
   final int _bus;
@@ -354,4 +368,6 @@ class CpuSnapshot {
   final int _controlWord;
   final int? _executedStep;
   final int _instructionAddress;
+  final int _cycles;
+  final int _instructions;
 }

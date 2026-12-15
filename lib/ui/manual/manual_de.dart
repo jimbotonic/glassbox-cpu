@@ -148,6 +148,12 @@ const List<ManualChapter> manualDe = [
           'Von 0,25 bis 1000 Zyklen pro Sekunde. Bei 2 Hz lässt sich alles '
               'gut mitverfolgen.',
         ],
+        [
+          'Takte · Befehle · Zeit',
+          'Gezählt seit dem letzten Reset. Die Zeit ist Taktzeit: Jeder Takt '
+              'zählt eine Periode bei der Geschwindigkeit, mit der er lief. '
+              'Schritt zurück macht sie mit rückgängig.',
+        ],
       ],
     ),
     ManualHeading('Takte und Befehle'),

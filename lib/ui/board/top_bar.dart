@@ -33,6 +33,12 @@ class TopBar extends StatelessWidget {
   final VoidCallback onReset;
   final ValueChanged<Lang> onLangChanged;
 
+  /// Run counter since the last reset: clock cycles, instructions
+  /// completed, and clock time in seconds.
+  final int cycles;
+  final int instructions;
+  final double elapsed;
+
   const TopBar({
     super.key,
     required this.mode,
@@ -53,6 +59,9 @@ class TopBar extends StatelessWidget {
     required this.onRunToCursor,
     required this.onReset,
     required this.onLangChanged,
+    required this.cycles,
+    required this.instructions,
+    required this.elapsed,
   });
 
   /// Selectable clock speeds in Hz, on a 1-2-5 log scale.
@@ -168,7 +177,7 @@ class TopBar extends StatelessWidget {
       onPressed: onManual,
     ),
     // Compact: About is reached from the manual, so the bar keeps the width
-    // it had before the ? button and stays on one line down to 1440 px.
+    // it had before the ? button.
     if (!compact) ...[
       const SizedBox(width: 6),
       GlassButton(
@@ -298,6 +307,34 @@ class TopBar extends StatelessWidget {
     ],
   );
 
+  Widget _counter(AppStrings t) => Tooltip(
+    message: t.counterTooltip,
+    child: RunCounter(
+      cells: [
+        (t.counterCycles, '$cycles', '0000000'),
+        (t.counterInstructions, '$instructions', '000000'),
+        (
+          t.counterElapsed,
+          formatElapsed(elapsed),
+          '00:00${tApp.decimalSeparator}0',
+        ),
+      ],
+    ),
+  );
+
+  /// [seconds] of clock time as `mm:ss.t`, or `h:mm:ss` from one hour on;
+  /// the decimal separator follows the language.
+  static String formatElapsed(double seconds) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    final tenths = (seconds * 10).floor();
+    final whole = tenths ~/ 10;
+    if (whole >= 3600) {
+      return '${whole ~/ 3600}:${two(whole ~/ 60 % 60)}:${two(whole % 60)}';
+    }
+    return '${two(whole ~/ 60)}:${two(whole % 60)}'
+        '${tApp.decimalSeparator}${tenths % 10}';
+  }
+
   /// Everything on one line, for wide windows.
   Widget _oneRow(
     BuildContext context, {
@@ -313,6 +350,8 @@ class TopBar extends StatelessWidget {
         _controls(t, row: true),
         SizedBox(width: gap),
         _clock(context, t, compact: true, bare: compact),
+        SizedBox(width: gap),
+        _counter(t),
         SizedBox(width: gap),
         const Spacer(),
         ..._switches(t, compact: compact),
@@ -334,9 +373,66 @@ class TopBar extends StatelessWidget {
           spacing: 24,
           runSpacing: 10,
           crossAxisAlignment: WrapCrossAlignment.center,
-          children: [_controls(t), _clock(context, t)],
+          children: [_controls(t), _clock(context, t), _counter(t)],
         ),
       ],
     );
   }
+}
+
+/// A row of small labelled values in one frame, e.g. Cycles 99 · Instructions
+/// 30. Each cell is `(label, value, widest)`: the value keeps the width of
+/// `widest` in the same font, so the bar does not shift as numbers grow.
+class RunCounter extends StatelessWidget {
+  const RunCounter({super.key, required this.cells});
+
+  final List<(String, String, String)> cells;
+
+  static const _value = TextStyle(
+    fontFamily: Glass.mono,
+    fontSize: 14,
+    fontWeight: FontWeight.w700,
+    color: Glass.text,
+  );
+  static const _label = TextStyle(color: Glass.muted, fontSize: 11);
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: Glass.ground,
+      border: Border.all(color: Glass.border),
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < cells.length; i++)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: i == 0
+                ? null
+                : const BoxDecoration(
+                    border: Border(left: BorderSide(color: Glass.borderSoft)),
+                  ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(cells[i].$1, style: _label, maxLines: 1),
+                Stack(
+                  children: [
+                    // Holds the cell at its widest value's width.
+                    Opacity(
+                      opacity: 0,
+                      child: Text(cells[i].$3, style: _value, maxLines: 1),
+                    ),
+                    Text(cells[i].$2, style: _value, maxLines: 1),
+                  ],
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
 }

@@ -25,6 +25,10 @@ abstract class AppStrings {
   String get detailed;
   String get aboutTooltip;
   String get manualTooltip;
+  String get counterCycles; // 'Cycles'
+  String get counterInstructions; // 'Instructions'
+  String get counterElapsed; // 'Elapsed'
+  String get counterTooltip;
   String get stepBackTooltip;
   String get step; // first part of the two step buttons
   String get stepCycle; // 'cycle'
@@ -137,6 +141,16 @@ class _En implements AppStrings {
   String get aboutTooltip => 'About GlassBox CPU';
   @override
   String get manualTooltip => 'User manual';
+  @override
+  String get counterCycles => 'Cycles';
+  @override
+  String get counterInstructions => 'Instructions';
+  @override
+  String get counterElapsed => 'Elapsed';
+  @override
+  String get counterTooltip =>
+      'Since the last Reset: clock cycles, instructions completed, and the '
+      'time the clock took to run them at its speed';
   @override
   String get stepBackTooltip => 'Step back: undo the last step';
   @override
@@ -305,6 +319,16 @@ class _Fr implements AppStrings {
   @override
   String get manualTooltip => "Mode d'emploi";
   @override
+  String get counterCycles => 'Cycles';
+  @override
+  String get counterInstructions => 'Instructions';
+  @override
+  String get counterElapsed => 'Durée';
+  @override
+  String get counterTooltip =>
+      'Depuis le dernier Reset : cycles d’horloge, instructions terminées, '
+      'et le temps que l’horloge a mis pour les exécuter à sa vitesse';
+  @override
   String get stepBackTooltip => 'Pas en arrière : annuler le dernier pas';
   @override
   String get step => 'Pas';
@@ -470,6 +494,16 @@ class _De implements AppStrings {
   String get aboutTooltip => 'Über GlassBox CPU';
   @override
   String get manualTooltip => 'Bedienungsanleitung';
+  @override
+  String get counterCycles => 'Takte';
+  @override
+  String get counterInstructions => 'Befehle';
+  @override
+  String get counterElapsed => 'Zeit';
+  @override
+  String get counterTooltip =>
+      'Seit dem letzten Reset: Takte, ausgeführte Befehle und die Zeit, '
+      'die der Takt bei seiner Geschwindigkeit dafür brauchte';
   @override
   String get stepBackTooltip =>
       'Schritt zurück: letzten Schritt rückgängig machen';

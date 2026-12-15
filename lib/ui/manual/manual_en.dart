@@ -139,6 +139,12 @@ const List<ManualChapter> manualEn = [
           'From 0.25 to 1000 cycles per second. 2 Hz is slow enough to '
               'follow.',
         ],
+        [
+          'Cycles · Instructions · Elapsed',
+          'Counted since the last Reset. Elapsed is clock time: each cycle '
+              'counts one clock period at the speed it ran at. Step back '
+              'undoes them too.',
+        ],
       ],
     ),
     ManualHeading('Cycles and instructions'),
