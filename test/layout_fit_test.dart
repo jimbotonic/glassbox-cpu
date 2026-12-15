@@ -11,6 +11,7 @@ import 'package:flutter_8_bit_cpu_simulator/l10n/app_strings.dart';
 import 'package:flutter_8_bit_cpu_simulator/l10n/l10n.dart';
 import 'package:flutter_8_bit_cpu_simulator/main.dart';
 import 'package:flutter_8_bit_cpu_simulator/ui/board/datapath.dart';
+import 'package:flutter_8_bit_cpu_simulator/ui/board/row_grid.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'app_fonts.dart';
@@ -21,6 +22,36 @@ double _centreScroll(WidgetTester t) {
       .ancestor(of: find.byType(Datapath), matching: find.byType(Scrollable))
       .first;
   return t.state<ScrollableState>(scrollable).position.maxScrollExtent;
+}
+
+/// The datapath's two columns line up row for row (D22): the cards of a
+/// row share their top and bottom, but for one kept at its own height,
+/// which shares the bottom.
+void _expectRowsAligned(WidgetTester t, String reason) {
+  final grid =
+      find
+              .descendant(
+                of: find.byType(Datapath),
+                matching: find.byType(RowGrid),
+              )
+              .evaluate()
+              .single
+              .renderObject!
+          as RenderRowGrid;
+  final tops = <int, double>{}, bottoms = <int, double>{};
+  var child = grid.firstChild;
+  while (child != null) {
+    final d = child.parentData! as RowGridParentData;
+    if (!d.between) {
+      final last = d.row + d.span - 1;
+      final top = d.offset.dy, bottom = top + child.size.height;
+      if (d.stretch) {
+        expect(tops.putIfAbsent(d.row, () => top), top, reason: reason);
+      }
+      expect(bottoms.putIfAbsent(last, () => bottom), bottom, reason: reason);
+    }
+    child = grid.childAfter(child);
+  }
 }
 
 void main() {
@@ -75,6 +106,7 @@ void main() {
               await t.tap(shown(find.textContaining(mode, findRichText: true)));
               await t.pumpAndSettle();
               expect(overflows, isEmpty, reason: '$view, $mode');
+              _expectRowsAligned(t, '$view, $mode');
               if (whole) {
                 expect(_centreScroll(t), 0, reason: '$view, $mode');
               }
@@ -83,6 +115,7 @@ void main() {
             await t.tap(shown(find.text(a.interruptsOn)));
             await t.pumpAndSettle();
             expect(overflows, isEmpty, reason: '$view, interrupts');
+            _expectRowsAligned(t, '$view, interrupts');
             if (whole) {
               expect(_centreScroll(t), 0, reason: '$view, interrupts');
             }

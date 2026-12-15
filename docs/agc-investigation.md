@@ -158,7 +158,7 @@ One datapath row is about 94 px (Classic → Extended adds one: I/O PORT). One m
 | # | Decision | Why |
 | --- | --- | --- |
 | D21 | **Panels keep their order.** Left: PC, MAR, RAM, Instruction, Stack pointer, TIMER. Right: A, B, ALU + FLAGS, OUTPUT REGISTER, I/O PORT. A switch or mode adds panels; it never reorders them. | Students find each register where they left it. Fixed on the canvas's interrupt board, where TIMER had moved above Stack pointer. |
-| D22 | **Both columns stay aligned**, row for row, in every mode. | Asked for, and it reads better. The app needs a grid for it: today each column is a separate stack (`lib/ui/board/datapath.dart`), so rows only line up when panels have equal heights. |
+| D22 | **Both columns stay aligned**, row for row, in every mode. | Built (Dec 15). One grid (`lib/ui/board/row_grid.dart`) lays out both columns: a row is as tall as its tallest card. ALU and FLAGS are rows of their own, the FI wire in the gap between them, which widens to 20 px in both columns. In Classic the output register keeps its height, its foot level with the display's. The fit test checks the alignment in every language, size, view and mode. Before, two separate stacks were off by up to 16 px. |
 | D23 | **No separate INTERRUPT panel: its state goes in the FLAGS box.** Next to C, Z and I it shows the pending request with its source (◄ timer, ◄ keypad), the vector, and "INT T3 of 5" while the sequence runs. | Built (Dec 15). I is already a flag there, and this keeps 6 rows on each side: aligned columns with no extra height. The canvas draws a separate panel; to redraw if accepted. The I chip and the state share the box's existing status line, so it is no taller. |
 | D24 | **The microcode table shows T6–T7 only when Interrupts is On.** | Built (Dec 15). Only `RTI` needs them. Without interrupts, the board stays exactly as tall as today. With eight rows, each row loses 1 px of padding, so Detailed view still shows whole at 1911 × 925 (it scrolled 11 px). |
 | D25 | **TIMER is row 6, under Stack pointer, in every Extended board**, interrupts on or off. | Built (Dec 15). Extended only adds rows at the bottom of a column, so the first five panels stay where students know them. An earlier draft moved TIMER up a row when interrupts were on: set aside, panels never move. |
@@ -190,7 +190,7 @@ The **?** button in the top bar opens the user manual in a modal window (`lib/ui
 
 ### Build order
 
-Steps 1–3 and 5–6 are built (Dec 15); step 4 except the grid. The DSKY and 1202 programs are built, with four more that use the timer and interrupts: Reaction tester, Stopwatch, Two tasks (a scheduler that swaps PC, flags and A between two loops) and Snake.
+Steps 1–6 are built (Dec 15). The DSKY and 1202 programs are built, with four more that use the timer and interrupts: Reaction tester, Stopwatch, Two tasks (a scheduler that swaps PC, flags and A between two loops) and Snake.
 
 1. Assembler: `.org`, plus `STT`, `LDT`, `EI`, `DI`, `RTI`, and the D11 errors when interrupts are off.
 2. CPU: timer register (D14), held requests, INT sequence, 8 steps, flags bus (D12). Tests: cycle counts unchanged (D13), the CMP/JZ case (D1), step-back over an interrupt (D19).

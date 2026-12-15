@@ -12,7 +12,7 @@ import '../../l10n/app_strings.dart';
 import '../../l10n/board_strings.dart';
 import '../theme/glass.dart';
 import 'glass_widgets.dart';
-import 'grow_column.dart';
+import 'row_grid.dart';
 
 /// The modules around the bus: who drives it (blue), who reads it
 /// (orange), the flags hanging off the ALU, and the display fed by the
@@ -192,6 +192,7 @@ class Datapath extends StatelessWidget {
         ? BusRole.drive
         : _role(ControlWord.fo, ControlWord.fb, ControlWord.fi);
 
+    final outActive = _on(ControlWord.oi);
     final right = <Widget>[
       _Module(
         name: t.registerA,
@@ -207,24 +208,14 @@ class Datapath extends StatelessWidget {
         idle: extended ? t.operandIndex : t.operand,
         note: _decoded(cpu.registerB),
       ),
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: _Module(
-              name: t.alu,
-              value: alu.value,
-              role: aluRole,
-              idle: StepInfo.aluLabel(word),
-              note: t.aluNote(StepInfo.aluLabel(word), alu.value, alu.carry),
-            ),
-          ),
-          _FlagsWire(active: fiActive),
-          Expanded(
-            child: _Flags(cpu: cpu, role: flagsRole),
-          ),
-        ],
+      _Module(
+        name: t.alu,
+        value: alu.value,
+        role: aluRole,
+        idle: StepInfo.aluLabel(word),
+        note: t.aluNote(StepInfo.aluLabel(word), alu.value, alu.carry),
       ),
+      _Flags(cpu: cpu, role: flagsRole),
       if (extended) _portModule(),
       // Last on the right. In Classic it is level with the display's foot:
       // it meets the bus high on its left side, and its wire to the display
@@ -238,86 +229,113 @@ class Datapath extends StatelessWidget {
         stubFromBottom: extended ? null : _outBusFromBottom,
       ),
     ];
-    final outActive = _on(ControlWord.oi);
+    if (!extended) {
+      left.add(
+        Padding(
+          padding: const EdgeInsets.only(right: _stub),
+          child: DisplayPanel(cpu: cpu, outputs: outputs, active: outActive),
+        ),
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _BusHeader(info: info),
         const SizedBox(height: 10),
-        // Both columns stretch to the taller one; the shorter spreads its
-        // gaps. In Classic the display ends the left column and the output
-        // register the right, bottoms level, so the red wire runs straight
-        // across from the register's left side, under the end of the bus
-        // line, to the display. In Extended both columns have six rows, row
-        // for row, and the display heads the devices column (port 0).
+        // One grid for both columns, so their rows line up (D22): a row
+        // is as tall as its tallest card. ALU and FLAGS are rows of their
+        // own, the FI wire in the gap between them. In Classic the display
+        // ends the left column and the output register the right, bottoms
+        // level, so the red wire runs straight across from the register's
+        // left side, under the end of the bus line, to the display. In
+        // Extended both columns have six rows, and the display heads the
+        // devices column (port 0).
         Expanded(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Stack(
+            clipBehavior: Clip.none,
             children: [
-              Expanded(
-                child: _spread([
-                  ...left,
-                  if (!extended)
-                    Padding(
-                      padding: const EdgeInsets.only(right: _stub),
-                      child: DisplayPanel(
-                        cpu: cpu,
-                        outputs: outputs,
-                        active: outActive,
+              // The bus line, behind the cards, at the start of the right
+              // half; in Classic it stops where the output register meets it.
+              Positioned.fill(
+                child: _rightHalf(
+                  Align(
+                    alignment: Alignment.topLeft,
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        bottom: extended ? 0 : _outBusFromBottom - 1.5,
                       ),
-                    ),
-                ]),
-              ),
-              Expanded(
-                child: Stack(
-                  fit: StackFit.expand,
-                  clipBehavior: Clip.none,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SizedBox(
-                          width: _spine,
-                          child: Column(
-                            children: [
-                              Expanded(
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: Glass.bus.withValues(
-                                      alpha: info.source == null ? 0.3 : 0.6,
-                                    ),
-                                    borderRadius: BorderRadius.circular(2),
-                                  ),
-                                ),
-                              ),
-                              if (!extended)
-                                const SizedBox(height: _outBusFromBottom - 1.5),
-                            ],
+                      child: Container(
+                        width: _spine,
+                        decoration: BoxDecoration(
+                          color: Glass.bus.withValues(
+                            alpha: info.source == null ? 0.3 : 0.6,
                           ),
-                        ),
-                        Expanded(child: _spread(right)),
-                      ],
-                    ),
-                    if (!extended)
-                      Positioned(
-                        left: -_stub,
-                        width: _stub + _spine + _stub,
-                        bottom: _outWireFromBottom - 6,
-                        height: 12,
-                        child: CustomPaint(
-                          painter: _DisplayWire(active: outActive),
+                          borderRadius: BorderRadius.circular(2),
                         ),
                       ),
-                  ],
+                    ),
+                  ),
                 ),
               ),
+              RowGrid(
+                gap: _gap,
+                maxGrow: _maxGrow,
+                inset: _spine,
+                children: [
+                  for (int i = 0; i < left.length; i++)
+                    GridCell(column: 0, row: i, child: left[i]),
+                  for (int i = 0; i < right.length; i++)
+                    GridCell(
+                      column: 1,
+                      row: i,
+                      // The output register keeps its height, level with
+                      // the display's foot.
+                      stretch: extended || i < right.length - 1,
+                      child: right[i],
+                    ),
+                  GridCell(
+                    column: 1,
+                    row: 2,
+                    between: true,
+                    child: _FlagsWire(active: fiActive),
+                  ),
+                ],
+              ),
+              if (!extended)
+                Positioned.fill(
+                  child: _rightHalf(
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned(
+                          left: -_stub,
+                          width: _stub + _spine + _stub,
+                          bottom: _outWireFromBottom - 6,
+                          height: 12,
+                          child: CustomPaint(
+                            painter: _DisplayWire(active: outActive),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
       ],
     );
   }
+
+  /// [child] over the right half of the datapath, where the bus line runs.
+  static Widget _rightHalf(Widget child) => Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const Expanded(child: SizedBox()),
+      Expanded(child: child),
+    ],
+  );
 
   /// The port register, and the device it selects: blue when the device
   /// drives the bus (IN), orange when the register or the device reads it.
@@ -369,11 +387,6 @@ class Datapath extends StatelessWidget {
       stubOnRight: true,
     );
   }
-
-  /// A column of cards that grow a little, then spread, to fill the height
-  /// the datapath is given.
-  Widget _spread(List<Widget> children) =>
-      GrowColumn(gap: _gap, maxGrow: _maxGrow, children: children);
 }
 
 /// The output register's wire to the display: straight left from the
