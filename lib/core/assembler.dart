@@ -360,6 +360,16 @@ class Assembler {
   /// Value of a numeric literal, character literal, or symbol.
   int _value(String text, Map<String, int> symbols, int line) {
     var t = text.startsWith('#') ? text.substring(1) : text;
+
+    // `name+3` / `name-1`: a symbol plus or minus an offset, e.g. the
+    // operand byte of a labelled instruction, `patch+1`.
+    final offset = RegExp(r'^([A-Za-z_]\w*)([+-])(\w+)$').firstMatch(t);
+    if (offset != null) {
+      final base = _value(offset.group(1)!, symbols, line);
+      final delta = _value(offset.group(3)!, symbols, line);
+      return offset.group(2) == '+' ? base + delta : base - delta;
+    }
+
     final negative = t.startsWith('-');
     if (negative) t = t.substring(1);
 

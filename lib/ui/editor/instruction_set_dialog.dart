@@ -631,12 +631,19 @@ class _SyntaxSection extends StatelessWidget {
     '.equ NAME value',
     '.db 1, 0x2A, \'A\', "HI"',
     '0x1F  0b101  \'A\'',
+    'name+1  name-1',
   ];
 
   @override
   Widget build(BuildContext context) {
     final t = tIsa;
-    final meanings = [t.ruleLabel, t.ruleEqu, t.ruleDb, t.ruleLiterals];
+    final meanings = [
+      t.ruleLabel,
+      t.ruleEqu,
+      t.ruleDb,
+      t.ruleLiterals,
+      t.ruleOffset,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

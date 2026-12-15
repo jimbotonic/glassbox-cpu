@@ -97,6 +97,7 @@ abstract class IsaStrings {
   String get ruleEqu;
   String get ruleDb;
   String get ruleLiterals;
+  String get ruleOffset;
 
   /// The worked example: the same code in every language, comments
   /// translated.
@@ -408,6 +409,10 @@ class _En implements IsaStrings {
       'Places bytes (0-255) in RAM: numbers, characters, strings, labels.';
   @override
   String get ruleLiterals => 'Hex, binary and character literals.';
+  @override
+  String get ruleOffset =>
+      'A name plus or minus a number, e.g. the operand byte of a labelled '
+      'instruction.';
   @override
   String get syntaxExample => _example(
     'constant: a name for a number',
@@ -722,6 +727,10 @@ class _Fr implements IsaStrings {
   @override
   String get ruleLiterals => 'Littéraux hexadécimaux, binaires et caractères.';
   @override
+  String get ruleOffset =>
+      "Un nom plus ou moins un nombre, par exemple l'octet d'opérande "
+      "d'une instruction étiquetée.";
+  @override
   String get syntaxExample => _example(
     'constante : un nom pour un nombre',
     'étiquette : un nom pour une adresse',
@@ -1035,6 +1044,10 @@ class _De implements IsaStrings {
       'Legt Bytes (0-255) im RAM ab: Zahlen, Zeichen, Zeichenketten, Labels.';
   @override
   String get ruleLiterals => 'Hex-, Binär- und Zeichenliterale.';
+  @override
+  String get ruleOffset =>
+      'Ein Name plus oder minus eine Zahl, z. B. das Operandenbyte eines '
+      'Befehls mit Label.';
   @override
   String get syntaxExample => _example(
     'Konstante: ein Name für eine Zahl',

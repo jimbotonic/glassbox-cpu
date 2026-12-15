@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_8_bit_cpu_simulator/core/assembler.dart';
 import 'package:flutter_8_bit_cpu_simulator/core/cpu.dart';
+import 'package:flutter_8_bit_cpu_simulator/core/cpu_mode.dart';
 
 void main() {
   final assembler = Assembler();
@@ -44,6 +45,21 @@ void main() {
   });
 
   group('labels', () {
+    test('take an offset: name+n, name-n', () {
+      // Classic: patch+1 is the byte after the STA, a forward reference.
+      expect(assembler.assemble('LDA data+1\nHLT\ndata: .db 7, 9'), [
+        0x13,
+        0xF0,
+        0x07,
+        0x09,
+      ]);
+      final extended = Assembler(mode: CpuMode.extended);
+      expect(
+        extended.assemble('.equ BASE 10\nLDI BASE-1\nput: STA 0\nLDA put+1'),
+        [0x05, 9, 0x04, 0, 0x01, 3],
+      );
+    });
+
     test('resolve backward and forward references', () {
       const source =
           'loop: LDA count\n'
