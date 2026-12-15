@@ -48,6 +48,10 @@ const List<ManualChapter> manualEn = [
   ]),
 
   ManualChapter('The board', [
+    ManualImage(
+      'assets/manual/en/board.png',
+      'The Extended CPU running Snake in Detailed view: RAM, the datapath with the microcode, the display and I/O devices, and the program.',
+    ),
     ManualText('From top to bottom and left to right:'),
     ManualTable(
       ['Part', 'What it shows'],
@@ -433,6 +437,10 @@ const List<ManualChapter> manualEn = [
       '        OUT 8\n'
       '        HLT',
     ),
+    ManualImage(
+      'assets/manual/en/snake.png',
+      'Snake\'s devices: only those the program uses show, and the LED matrix takes the height the others leave.',
+    ),
     ManualText(
       'The **DSKY** is drawn after the display and keyboard of the Apollo '
       'Guidance Computer: PROG, VERB and NOUN, three registers of a sign and '
@@ -454,6 +462,14 @@ const List<ManualChapter> manualEn = [
       '        LDI 0x40      ; the PROG lamp\n'
       '        OUT 11\n'
       '        HLT',
+    ),
+    ManualImage(
+      'assets/manual/en/dsky.png',
+      'The DSKY program after VERB 16 NOUN 36 ENTR: the mission clock counts in R3, in hundredths of a second.',
+    ),
+    ManualImage(
+      'assets/manual/en/alarm1202.png',
+      'The 1202 alarm: the compact DSKY beside the matrix and the buzzer. PROG and RESTART are lit, and V05 N09 flashes with 01202 in R1.',
     ),
     ManualHeading('Real hardware'),
     ManualText(

@@ -28,6 +28,11 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  assets:
+    - assets/manual/en/
+    - assets/manual/fr/
+    - assets/manual/de/
+
   fonts:
     - family: GoogleSansCode
       fonts:

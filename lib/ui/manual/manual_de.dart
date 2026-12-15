@@ -52,6 +52,10 @@ const List<ManualChapter> manualDe = [
   ]),
 
   ManualChapter('Die Platine', [
+    ManualImage(
+      'assets/manual/de/board.png',
+      'Die erweiterte CPU spielt Snake in der Detailansicht: RAM, Datenpfad mit Mikrocode, Anzeige und E/A-Geräte, und das Programm.',
+    ),
     ManualText('Von oben nach unten und von links nach rechts:'),
     ManualTable(
       ['Teil', 'Was es zeigt'],
@@ -462,6 +466,10 @@ const List<ManualChapter> manualDe = [
       '        OUT 8\n'
       '        HLT',
     ),
+    ManualImage(
+      'assets/manual/de/snake.png',
+      'Die Geräte von Snake: Nur die, die das Programm nutzt, werden gezeigt, und die LED-Matrix nimmt die Höhe, die die anderen lassen.',
+    ),
     ManualText(
       'Der **DSKY** ist der Anzeige und Tastatur des Apollo Guidance '
       'Computer nachempfunden: PROG, VERB und NOUN, drei Register aus '
@@ -483,6 +491,14 @@ const List<ManualChapter> manualDe = [
       '        LDI 0x40      ; the PROG lamp\n'
       '        OUT 11\n'
       '        HLT',
+    ),
+    ManualImage(
+      'assets/manual/de/dsky.png',
+      'Das DSKY-Programm nach VERB 16 NOUN 36 ENTR: Die Missionsuhr zählt in R3, in Hundertstelsekunden.',
+    ),
+    ManualImage(
+      'assets/manual/de/alarm1202.png',
+      'Der Alarm 1202: der kompakte DSKY neben Matrix und Summer. PROG und RESTART leuchten, und V05 N09 blinkt mit 01202 in R1.',
     ),
     ManualHeading('Echte Hardware'),
     ManualText(

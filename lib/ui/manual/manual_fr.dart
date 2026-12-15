@@ -51,6 +51,10 @@ const List<ManualChapter> manualFr = [
   ]),
 
   ManualChapter('La carte', [
+    ManualImage(
+      'assets/manual/fr/board.png',
+      'Le CPU Étendu qui joue à Snake, en vue Détaillée : la RAM, le chemin de données avec le microcode, l’afficheur et les périphériques E/S, et le programme.',
+    ),
     ManualText('De haut en bas et de gauche à droite :'),
     ManualTable(
       ['Partie', 'Ce qu’elle montre'],
@@ -474,6 +478,10 @@ const List<ManualChapter> manualFr = [
       '        OUT 8\n'
       '        HLT',
     ),
+    ManualImage(
+      'assets/manual/fr/snake.png',
+      'Les périphériques de Snake : seuls ceux qu’utilise le programme s’affichent, et la matrice de LED prend la hauteur que les autres laissent.',
+    ),
     ManualText(
       'Le **DSKY** reprend l’afficheur et le clavier de l’ordinateur de '
       'guidage d’Apollo : PROG, VERB et NOUN, trois registres d’un signe '
@@ -496,6 +504,14 @@ const List<ManualChapter> manualFr = [
       '        LDI 0x40      ; the PROG lamp\n'
       '        OUT 11\n'
       '        HLT',
+    ),
+    ManualImage(
+      'assets/manual/fr/dsky.png',
+      'Le programme DSKY après VERB 16 NOUN 36 ENTR : l’horloge de la mission compte dans R3, en centièmes de seconde.',
+    ),
+    ManualImage(
+      'assets/manual/fr/alarm1202.png',
+      'L’alarme 1202 : le DSKY compact à côté de la matrice et du buzzer. PROG et RESTART sont allumés, et V05 N09 clignote avec 01202 dans R1.',
     ),
     ManualHeading('Matériel réel'),
     ManualText(

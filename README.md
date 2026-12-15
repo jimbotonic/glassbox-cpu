@@ -298,6 +298,8 @@ flutter run -d chrome
 
 To build the web version: `flutter build web --release` (output in `build/web`). Run the tests with `flutter test`.
 
+The user manual's screenshots are in `assets/manual/<language>/`. To take them again after a change to the board or the devices: `python3 tool/manual_fonts.py` (once; it needs fontTools and DejaVu Sans), then `flutter test tool/manual_screenshots_test.dart --update-goldens`.
+
 ### Screen size
 
 The board needs a window of at least 1340 × 640 px. The Extended CPU's devices get their own column from about 1900 px wide; below that they sit under the datapath.
